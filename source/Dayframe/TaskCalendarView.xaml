@@ -1,0 +1,124 @@
+<UserControl x:Class="Dayframe.TaskCalendarView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Dayframe" FontFamily="Segoe UI" Foreground="#30343B" Focusable="True">
+  <UserControl.Resources>
+    <ContextMenu x:Key="TaskActions"><MenuItem Header="Delete task…" Click="DeleteCalendarTask_Click"/></ContextMenu>
+    <local:TaskChipBrush x:Key="TaskFill"/>
+    <local:TaskChipBrush x:Key="TaskEdge" Edge="True"/>
+    <Style x:Key="UrgencyMark" TargetType="Control">
+      <Setter Property="IsHitTestVisible" Value="False"/><Setter Property="Focusable" Value="False"/>
+      <Setter Property="Visibility" Value="Collapsed"/>
+      <Setter Property="Tag" Value="{DynamicResource {x:Static SystemParameters.ClientAreaAnimationKey}}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Control">
+        <Grid ClipToBounds="True">
+          <Grid x:Name="UrgentRing" Opacity=".75">
+            <Border BorderBrush="#45C12825" BorderThickness="3" CornerRadius="4"/>
+            <Border BorderBrush="#C12825" BorderThickness="1.3" CornerRadius="4"/>
+          </Grid>
+          <Path x:Name="UrgentCaret" Data="M 0,4 L 3,1 L 6,4" Stroke="#AC151A" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,3,0,0"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <MultiDataTrigger><MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True"/>
+            <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True"/>
+            <Condition Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type local:TaskCalendarView}}}" Value="True"/>
+          </MultiDataTrigger.Conditions>
+            <MultiDataTrigger.EnterActions><BeginStoryboard x:Name="UrgentPulse"><Storyboard>
+              <DoubleAnimation Storyboard.TargetName="UrgentRing" Storyboard.TargetProperty="Opacity" From=".3" To=".95" Duration="0:0:1" AutoReverse="True" RepeatBehavior="Forever"/>
+            </Storyboard></BeginStoryboard></MultiDataTrigger.EnterActions>
+            <MultiDataTrigger.ExitActions><RemoveStoryboard BeginStoryboardName="UrgentPulse"/></MultiDataTrigger.ExitActions>
+          </MultiDataTrigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+      <Style.Triggers><DataTrigger Binding="{Binding Priority}" Value="{x:Static local:TaskPriority.High}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+    </Style>
+    <Style x:Key="CalendarAction" TargetType="Button">
+      <Setter Property="Foreground" Value="#1D254B"/><Setter Property="Background" Value="#F2F4FF"/>
+      <Setter Property="BorderBrush" Value="#CCD1D8"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="7,2"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="Box" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="9" Padding="{TemplateBinding Padding}" ClipToBounds="True">
+          <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+        </Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".82"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="EventBlock" TargetType="Button" BasedOn="{StaticResource CalendarAction}">
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Grid ClipToBounds="True">
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+            <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+          </Border>
+          <Control x:Name="Urgency" Style="{StaticResource UrgencyMark}"/>
+          <Border x:Name="StartGrip" Visibility="Collapsed" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Top" Width="12" Height="2" Margin="0,1" CornerRadius="1" Background="{TemplateBinding BorderBrush}"/>
+          <Border x:Name="EndGrip" Visibility="Collapsed" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Width="12" Height="2" Margin="0,1" CornerRadius="1" Background="{TemplateBinding BorderBrush}"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <MultiDataTrigger><MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+            <Condition Binding="{Binding CanResizeStart, RelativeSource={RelativeSource Self}}" Value="True"/>
+          </MultiDataTrigger.Conditions><Setter TargetName="StartGrip" Property="Visibility" Value="Visible"/></MultiDataTrigger>
+          <MultiDataTrigger><MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+            <Condition Binding="{Binding CanResizeEnd, RelativeSource={RelativeSource Self}}" Value="True"/>
+          </MultiDataTrigger.Conditions><Setter TargetName="EndGrip" Property="Visibility" Value="Visible"/></MultiDataTrigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+  </UserControl.Resources>
+  <Border CornerRadius="15" Background="#F6FDFDFF" BorderBrush="#FFFFFFFF" BorderThickness="1" Padding="4,6,4,5">
+    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel Margin="6,1,4,6">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button x:Name="TodayButton" Style="{StaticResource CalendarAction}" Content="Today" Height="26" Click="Today_Click"/>
+          <Button x:Name="BackButton" Style="{StaticResource CalendarAction}" Content="‹" FontSize="18" BorderThickness="0" Width="23" Padding="0" HorizontalContentAlignment="Center" Click="Back_Click" AutomationProperties.Name="Previous four days" ToolTip="Previous four days"/>
+          <Button x:Name="NextButton" Style="{StaticResource CalendarAction}" Content="›" FontSize="18" BorderThickness="0" Width="23" Padding="0" HorizontalContentAlignment="Center" Click="Next_Click" AutomationProperties.Name="Next four days" ToolTip="Next four days"/>
+        </StackPanel>
+        <Button x:Name="FoldButton" DockPanel.Dock="Right" Style="{StaticResource CalendarAction}" FontSize="10" Padding="6,0" Margin="0,0,3,0" Content="Group" Click="Fold_Click" Visibility="Collapsed" ToolTip="Group overlapping tasks again"/>
+        <TextBlock x:Name="RangeTitle" VerticalAlignment="Center" FontSize="14" Foreground="#181D41" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <Grid x:Name="DayHead" Grid.Row="1" Height="46" Width="{Binding ActualWidth,ElementName=Timeline}" HorizontalAlignment="Left"/>
+      <ScrollViewer x:Name="AllDayScroll" Grid.Row="2" MaxHeight="64" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid x:Name="AllDayGrid" Width="{Binding ActualWidth,ElementName=Timeline}" HorizontalAlignment="Left" MinHeight="18"/>
+      </ScrollViewer>
+      <ScrollViewer x:Name="HoursScroll" Grid.Row="3" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" PreviewMouseWheel="HoursScroll_Wheel">
+        <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource DarkScrollBar}"/></ScrollViewer.Resources>
+        <Canvas x:Name="Timeline" VerticalAlignment="Top" ClipToBounds="True" Background="Transparent" SizeChanged="Timeline_SizeChanged" MouseLeftButtonDown="Timeline_Down" MouseMove="Timeline_Move" MouseLeftButtonUp="Timeline_Up" LostMouseCapture="Timeline_LostCapture"/>
+      </ScrollViewer>
+
+      <!-- Tasks saved without a date or time have nowhere to sit on the grid. They wait here
+           until they are dragged onto a day, which is what gives them their first time range. -->
+      <Border x:Name="TrayBar" Grid.Row="4" Visibility="Collapsed" Background="#E8EBFC" BorderBrush="#D6DCF5" BorderThickness="1" CornerRadius="11" Margin="1,4,1,0" Padding="3,1">
+        <StackPanel>
+          <ScrollViewer x:Name="TrayScroll" Visibility="Collapsed" MaxHeight="104" Margin="0,4,0,1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer.Resources><Style TargetType="ScrollBar" BasedOn="{StaticResource DarkScrollBar}"/></ScrollViewer.Resources>
+            <ItemsControl x:Name="TrayList">
+              <ItemsControl.ItemTemplate><DataTemplate>
+                <!-- Styled like the chips on the grid, so it is obvious these rows belong there. -->
+                <Grid Margin="1,0,1,3">
+                <Border Background="{Binding Converter={StaticResource TaskFill}}" BorderBrush="{Binding Converter={StaticResource TaskEdge}}"
+                        BorderThickness="3,0,0,0" CornerRadius="4" Padding="6,4" Cursor="SizeAll"
+                        ContextMenu="{StaticResource TaskActions}" MouseLeftButtonDown="TrayItem_Down" ToolTip="Drag onto a day to give this task a time.">
+                  <DockPanel>
+                    <Path DockPanel.Dock="Left" Data="M 0,0 L 0,1 M 4,0 L 4,1 M 0,4 L 0,5 M 4,4 L 4,5 M 0,8 L 0,9 M 4,8 L 4,9" Stroke="#6B7280" StrokeThickness="2"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="4,0,7,0" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Title}" FontSize="10.5" FontWeight="SemiBold" Foreground="#30343B" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                  </DockPanel>
+                </Border>
+                <Control x:Name="TrayUrgency" Style="{StaticResource UrgencyMark}"/>
+                </Grid>
+              </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <!-- The whole bar is the grab handle: a wide centred chevron, the way the feature was sketched. -->
+          <Button x:Name="TrayToggle" Style="{StaticResource CalendarAction}" Background="Transparent" BorderThickness="0" Padding="4,5" HorizontalContentAlignment="Center" Click="Tray_Click" ToolTip="Tasks with no date or time yet">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+              <Path x:Name="TrayChevron" Data="M 0,9 L 11,1 L 22,9" Stroke="#535B66" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,9,0"/>
+              <TextBlock x:Name="TrayLabel" Text="Unscheduled" FontSize="12" FontWeight="SemiBold" Foreground="#21234B" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

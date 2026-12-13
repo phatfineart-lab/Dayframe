@@ -1,0 +1,892 @@
+<Window x:Class="Dayframe.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Dayframe"
+        xmlns:primitives="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework"
+        Title="Dayframe"
+        Icon="Assets/Dayframe.ico"
+        Width="500"
+        Height="454"
+        MinWidth="420"
+        MinHeight="440"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing"
+        LocationChanged="Window_GeometryChanged"
+        SizeChanged="Window_GeometryChanged"
+        KeyDown="Window_KeyDown"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        PreviewMouseDown="Window_PreviewMouseDown"
+        MouseEnter="Window_MouseEnter"
+        MouseLeave="Window_MouseLeave"
+        AllowDrop="True"
+        Drop="Window_Drop"
+        DragOver="Window_DragOver"
+        DragLeave="Window_DragLeave">
+  <Grid x:Name="MainGrid" Background="Transparent" SizeChanged="MainGrid_SizeChanged">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="72" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+
+    <Grid x:Name="WorkspaceBackdrop" Grid.ColumnSpan="2" Visibility="Collapsed" IsHitTestVisible="False">
+      <Grid x:Name="BackdropArtwork">
+      <Image Source="Assets/GlassBokeh.png" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+      <Border><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#8052679A" Offset="0"/><GradientStop Color="#38526F9F" Offset="0.36"/><GradientStop Color="#20EDEBFA" Offset="0.7"/><GradientStop Color="#36EDEBFA" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+      <Border x:Name="IrisWash" Visibility="Collapsed"><Border.Background><LinearGradientBrush StartPoint=".1,0" EndPoint=".4,1">
+        <GradientStop Color="#4CC2CCFF"/><GradientStop Color="#6EBDBFFF" Offset=".4"/><GradientStop Color="#65CFCEFF" Offset=".73"/><GradientStop Color="#23FDE2FF" Offset="1"/>
+      </LinearGradientBrush></Border.Background></Border>
+      <Border Margin="1" CornerRadius="25" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1" Background="#10FFFFFF"/>
+      </Grid>
+      <Grid x:Name="LiveGlassRim" Background="#03FFFFFF" Visibility="Collapsed" ClipToBounds="True">
+        <Image x:Name="RightReflection" HorizontalAlignment="Right" Width="11" Margin="0,24,7,24" Stretch="Fill" Opacity="0.48" RenderTransformOrigin=".5,.5"><Image.RenderTransform><ScaleTransform ScaleX="-1"/></Image.RenderTransform><Image.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Transparent"/><GradientStop Color="White" Offset=".8"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Image.OpacityMask></Image>
+        <Image x:Name="BottomReflection" VerticalAlignment="Bottom" Height="9" Margin="24,0,24,7" Stretch="Fill" Opacity=".5" RenderTransformOrigin=".5,.5"><Image.RenderTransform><ScaleTransform ScaleY="-1"/></Image.RenderTransform><Image.OpacityMask><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="Transparent"/><GradientStop Color="White" Offset=".78"/><GradientStop Color="Transparent" Offset="1"/></LinearGradientBrush></Image.OpacityMask></Image>
+        <Border Margin="1" CornerRadius="25" BorderThickness="1.5" BorderBrush="{StaticResource GlassEdge}"/>
+      </Grid>
+    </Grid>
+    <!-- Main Widget Viewport -->
+    <Grid x:Name="Root" Grid.Column="1" ClipToBounds="True" Background="Transparent">
+      <Grid x:Name="SlideSurface" ClipToBounds="True">
+      <!-- Subtle dark backdrop when photo doesn't fill entire aspect ratio -->
+      <Border x:Name="PhotoBackdrop" Background="#A9B4D8" CornerRadius="0,12,12,0" Visibility="Collapsed" />
+
+      <Image x:Name="PhotoImage" Stretch="Uniform" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5" RenderOptions.BitmapScalingMode="HighQuality">
+        <Image.RenderTransform>
+          <TransformGroup>
+            <ScaleTransform x:Name="PhotoScale" ScaleX="1" ScaleY="1" />
+            <TranslateTransform x:Name="PhotoPan" X="0" Y="0" />
+          </TransformGroup>
+        </Image.RenderTransform>
+      </Image>
+
+      <!-- Quote Slide Card -->
+      <Border x:Name="QuoteCard" CornerRadius="0,12,12,0" Visibility="Collapsed">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#8EAAD1" Offset="0" />
+            <GradientStop Color="#B9B0D6" Offset="0.58" />
+            <GradientStop Color="#E4CFE9" Offset="1" />
+          </LinearGradientBrush>
+        </Border.Background>
+        <Grid>
+          <Border Margin="14" CornerRadius="9" BorderBrush="#80FFFFFF" BorderThickness="1" IsHitTestVisible="False" />
+          <TextBlock Text="“"
+                     FontFamily="Georgia"
+                     FontSize="110"
+                     Foreground="#45FFFFFF"
+                     HorizontalAlignment="Left"
+                     VerticalAlignment="Top"
+                     Margin="26,24,0,0"
+                     IsHitTestVisible="False" />
+          <Grid Margin="38,56,38,52">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border Background="#55EDEBFA" BorderBrush="#88FFFFFF" BorderThickness="1" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+              <TextBlock Text="✦  A THOUGHT TO KEEP" Foreground="{StaticResource Gold}" FontFamily="Segoe UI" FontSize="9.5" FontWeight="Bold" />
+            </Border>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalAlignment="Center" MaxHeight="380" Margin="0,14">
+              <ScrollViewer.Resources>
+                <Style TargetType="{x:Type ScrollBar}" BasedOn="{StaticResource DarkScrollBar}" />
+              </ScrollViewer.Resources>
+              <TextBlock x:Name="QuoteText" FontFamily="Georgia" FontSize="27" FontStyle="Italic" Foreground="{StaticResource Cream}" TextWrapping="Wrap" LineHeight="38" />
+            </ScrollViewer>
+            <StackPanel Grid.Row="2" Margin="0,12,0,0">
+              <Border x:Name="QuoteRule" Width="28" Height="1.5" Background="#B0FFFFFF" HorizontalAlignment="Left" Margin="0,0,0,10" />
+              <TextBlock x:Name="QuoteAttribution" Foreground="{StaticResource Gold}" FontFamily="Segoe UI" FontSize="12.5" FontWeight="Medium" TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+        </Grid>
+      </Border>
+
+      </Grid>
+      <Image x:Name="FadingSlide" IsHitTestVisible="False" Stretch="Fill"/>
+      <!-- Empty / Error State -->
+      <Border x:Name="EmptyPanel"
+              VerticalAlignment="Center"
+              HorizontalAlignment="Center"
+              MaxWidth="310"
+              Margin="24"
+              Padding="26,28"
+              Background="#DBE8EDF9"
+              BorderBrush="#AEFFFFFF"
+              BorderThickness="1"
+              CornerRadius="14">
+        <StackPanel>
+          <Border Width="48" Height="48" CornerRadius="24" Background="#55EDEBFA" BorderBrush="#C5B7EA" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,16">
+            <TextBlock Text="✦" FontSize="22" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <TextBlock x:Name="EmptyTitle" Text="Make room for good moments." FontFamily="Georgia" FontSize="24" Foreground="{StaticResource Cream}" TextAlignment="Center" TextWrapping="Wrap" />
+          <TextBlock x:Name="EmptyDetail" Text="Add family photos, favorite memories, or a few words you want to see each day." FontSize="12.5" Foreground="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,12,0,0" LineHeight="20" />
+          <Border Background="#D4DBF4" BorderBrush="#99FFFFFF" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,18,0,0" HorizontalAlignment="Center">
+            <TextBlock Text="Drop images here or use + Add photos" Foreground="{StaticResource Gold}" FontSize="11" FontWeight="Medium" />
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- Drag & Drop Visual Cue -->
+      <Border x:Name="DropOverlay"
+              Visibility="Collapsed"
+              IsHitTestVisible="False"
+              Background="#E6DCEAF9"
+              BorderBrush="{StaticResource Gold}"
+              BorderThickness="2"
+              CornerRadius="12"
+              Margin="1">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+          <Border Width="52" Height="52" CornerRadius="26" Background="#7AB9B0D6" BorderBrush="{StaticResource Gold}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,12">
+            <TextBlock Text="+" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0" />
+          </Border>
+          <TextBlock Text="Drop photos to add" FontFamily="Georgia" FontSize="21" Foreground="{StaticResource Cream}" HorizontalAlignment="Center" />
+          <TextBlock Text="Images are copied safely to your library" FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,5,0,0" />
+        </StackPanel>
+      </Border>
+
+      <!-- Hover Chrome Overlay -->
+      <Grid x:Name="ChromeOverlay" Opacity="0" IsHitTestVisible="False">
+        <Grid.RenderTransform>
+          <TranslateTransform x:Name="ChromeShift" Y="-8" />
+        </Grid.RenderTransform>
+
+        <!-- Top Header Bar -->
+        <Border Height="82" VerticalAlignment="Top" MouseLeftButtonDown="Header_MouseLeftButtonDown" Padding="18,14,14,0">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+              <GradientStop Color="#D0506898" Offset="0" />
+              <GradientStop Color="#A0506898" Offset="0.68" />
+              <GradientStop Color="#00506898" Offset="1" />
+            </LinearGradientBrush>
+          </Border.Background>
+          <Grid VerticalAlignment="Top">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+              <Control Style="{StaticResource WidgetBrand}" Foreground="{StaticResource PhotoText}"/>
+              <StackPanel Orientation="Horizontal" Margin="30,2,0,0">
+                <TextBlock Text="WHAT MATTERS" FontFamily="Segoe UI" FontSize="9" FontWeight="Bold" Foreground="{StaticResource PhotoText}" />
+                <TextBlock x:Name="SlidePositionText" Text="" FontFamily="Segoe UI" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource PhotoText}" Margin="6,0,0,0" />
+              </StackPanel>
+            </StackPanel>
+            <Button Visibility="Collapsed" Grid.Column="1" x:Name="PanelButton" Style="{StaticResource GlassButton}" Height="32" Padding="11,0" Margin="3,0" VerticalAlignment="Center" Click="Panel_Click" ToolTip="Show timer and Pomodoro panel (F)" Content="FOCUS" FontSize="9.5" FontWeight="Bold" />
+            <Button Grid.Column="2" x:Name="PinButton" Style="{StaticResource GlassButton}" Height="32" Padding="10,0" Margin="3,0" VerticalAlignment="Center" Click="Pin_Click" ToolTip="Keep on top" Content="PIN" FontSize="9.5" FontWeight="Bold" />
+            <Button Grid.Column="3" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" Margin="3,0" VerticalAlignment="Center" Click="Minimize_Click" ToolTip="Hide to system tray">
+              <Path Data="M 0,0 L 10,0" Stroke="{StaticResource PhotoText}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Button>
+            <Button Grid.Column="4" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" Margin="3,0,0,0" VerticalAlignment="Center" Click="Close_Click" ToolTip="Hide to system tray">
+              <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" Stroke="{StaticResource PhotoText}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Button>
+          </Grid>
+        </Border>
+
+        <!-- Bottom Action & Transport Bar -->
+        <Border Height="92" VerticalAlignment="Bottom">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+              <GradientStop Color="#00506898" Offset="0" />
+              <GradientStop Color="#B0506898" Offset="0.48" />
+              <GradientStop Color="#E0506898" Offset="1" />
+            </LinearGradientBrush>
+          </Border.Background>
+          <Grid Margin="18,0,22,16" VerticalAlignment="Bottom">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Button Style="{StaticResource GoldButton}" Height="35" Padding="14,0" Content="+ Add photos" Click="AddPhotos_Click" Margin="0,0,8,0" />
+              <Button Style="{StaticResource GlassButton}" Height="35" Padding="14,0" Content="Library" Click="Library_Click" ToolTip="Open library (L)" />
+            </StackPanel>
+            <Button Grid.Column="1" Style="{StaticResource GlassButton}" Width="35" Height="35" Padding="0" Margin="3,0" Click="Previous_Click" ToolTip="Previous slide (Left arrow)">
+              <Path Data="M 5.5,0 L 0,5 L 5.5,10" Stroke="{StaticResource PhotoText}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Button>
+            <Button Grid.Column="2" x:Name="PauseButton" Style="{StaticResource GlassButton}" Width="35" Height="35" Padding="0" Margin="3,0" Click="Pause_Click" ToolTip="Pause or resume (Space)">
+              <Path x:Name="PauseGlyph" Data="M 0,0 L 0,10 M 6,0 L 6,10" Stroke="{StaticResource PhotoText}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Button>
+            <Button Grid.Column="3" Style="{StaticResource GlassButton}" Width="35" Height="35" Padding="0" Margin="3,0,0,0" Click="Next_Click" ToolTip="Next slide (Right arrow)">
+              <Path Data="M 0,0 L 5.5,5 L 0,10" Stroke="{StaticResource PhotoText}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Button>
+          </Grid>
+        </Border>
+
+        <!-- Outer Frame Highlight Border -->
+        <Border x:Name="ChromeBorder" CornerRadius="0,25,25,0" BorderBrush="#CFFFFFFF" BorderThickness="0,1,1,1" Background="Transparent" IsHitTestVisible="False" />
+
+        <!-- Corner Resize Grip -->
+        <primitives:Thumb Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,3,3" Cursor="SizeNWSE" DragDelta="Resize_DragDelta" ToolTip="Drag to resize">
+          <primitives:Thumb.Template>
+            <ControlTemplate TargetType="primitives:Thumb">
+              <Border Background="Transparent">
+                <Path x:Name="GripLines" Stroke="#AFFFFFFF" StrokeThickness="1.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 6,16 L 16,6 M 11,16 L 16,11" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="GripLines" Property="Stroke" Value="{StaticResource FocusGold}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </primitives:Thumb.Template>
+        </primitives:Thumb>
+      </Grid>
+    </Grid>
+
+    <!-- Expandable Focus & Pomodoro Side Panel -->
+    <Border x:Name="SidePanel"
+            Grid.Column="1"
+            Visibility="Collapsed"
+            Margin="0,54,0,0"
+            Background="Transparent"
+            BorderBrush="#99FFFFFF"
+            BorderThickness="0"
+            CornerRadius="12"
+            Opacity="1"
+            ClipToBounds="True">
+      <Border.RenderTransform>
+        <TranslateTransform x:Name="PanelShift" X="0" />
+      </Border.RenderTransform>
+      <Grid Margin="0" Background="Transparent">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="14,0,14,9">
+          <Button x:Name="AddTimerToggle" DockPanel.Dock="Right" Style="{StaticResource GoldButton}" Background="{DynamicResource IrisSelection}" Height="33" Content="+ Timer" Click="AddTimerToggle_Click" Padding="13,3" ToolTip="Add a custom timer"/>
+          <TextBlock Text="Focus" Style="{StaticResource WidgetHeading}" Foreground="{StaticResource Cream}" FontSize="23" VerticalAlignment="Center"/>
+        </DockPanel>
+        <ScrollViewer x:Name="PanelScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <ScrollViewer.Resources>
+            <Style TargetType="{x:Type ScrollBar}" BasedOn="{StaticResource DarkScrollBar}"/>
+          </ScrollViewer.Resources>
+          <StackPanel Margin="14,0,14,10">
+            <UniformGrid x:Name="TimerChoices" Columns="5" Margin="-3,0,-3,10">
+              <UniformGrid.Resources><Style TargetType="Button" BasedOn="{StaticResource ChipButton}">
+                <Setter Property="Height" Value="31"/><Setter Property="Margin" Value="3,0"/><Setter Property="Padding" Value="0"/>
+                <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="ToolTip" Value="Start a new countdown"/>
+                <EventSetter Event="Click" Handler="QuickTimerChip_Click"/>
+
+              </Style></UniformGrid.Resources>
+              <Button Content="5m" Tag="5"/><Button Content="10m" Tag="10"/><Button Content="15m" Tag="15"/><Button Content="30m" Tag="30"/><Button Content="60m" Tag="60"/>
+            </UniformGrid>
+            <Border x:Name="TimerForm" Visibility="Collapsed" Style="{StaticResource IrisPanel}" Padding="9" Margin="0,0,0,8" PreviewKeyDown="TimerForm_KeyDown">
+              <StackPanel>
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="70"/><ColumnDefinition/><ColumnDefinition Width="63"/></Grid.ColumnDefinitions>
+                  <StackPanel><TextBlock Text="Minutes" Foreground="{StaticResource Cream}" FontSize="11" Margin="2,0,0,4"/>
+                    <TextBox x:Name="TimerMinutesBox" Style="{StaticResource InputBox}" Text="10" Height="32" MaxLength="3" Padding="5,1" HorizontalContentAlignment="Center" AutomationProperties.Name="Timer minutes"/></StackPanel>
+                  <StackPanel Grid.Column="1" Margin="6,0"><TextBlock Text="Name (optional)" FontSize="11" Foreground="{StaticResource Cream}" Margin="2,0,0,4"/>
+                    <TextBox x:Name="TimerLabelBox" Style="{StaticResource InputBox}" MaxLength="36" Height="32" Padding="7,1" AutomationProperties.Name="Timer name"/></StackPanel>
+                  <Button Grid.Column="2" x:Name="ConfirmTimer" VerticalAlignment="Bottom" Style="{StaticResource GoldButton}" Content="Start" Click="TimerAdd_Click" Height="32" Padding="3"/>
+                </Grid>
+                <TextBlock x:Name="TimerAddStatus" Foreground="{StaticResource ErrorText}" FontSize="11.5" TextWrapping="Wrap"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+              </StackPanel>
+            </Border>
+            <ItemsControl x:Name="TimerItemsControl">
+              <ItemsControl.ItemTemplate><DataTemplate>
+                <Border Style="{StaticResource IrisPanel}" Height="{DynamicResource TimerRowHeight}" Margin="0,0,0,7" Padding="11,3,5,3">
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="101"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Heading}" ToolTip="{Binding Heading}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource Cream}" TextTrimming="CharacterEllipsis" Margin="0,0,5,0"/>
+                    <Border Grid.Column="1" BorderBrush="#408785BF" BorderThickness="1,0,0,0" Height="28" Padding="5,0">
+                      <Viewbox StretchDirection="DownOnly"><TextBlock Text="{Binding Display}" ToolTip="{Binding Status}" Foreground="{StaticResource Cream}" FontFamily="Georgia" FontSize="21" Typography.NumeralAlignment="Tabular" Typography.NumeralStyle="Lining"/></Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                      <Button Width="33" Height="33" Style="{StaticResource GoldButton}" Background="{DynamicResource IrisSelection}" Padding="0" Tag="{Binding}" Click="TimerStart_Click" ToolTip="{Binding ActionLabel}" AutomationProperties.Name="{Binding ActionLabel}">
+                        <Path Fill="{StaticResource Cream}" Stretch="Uniform" Width="12" Height="13"><Path.Style><Style TargetType="Path">
+                          <Setter Property="Data" Value="M1,0 L12,7 L1,14 Z"/><Style.Triggers><DataTrigger Binding="{Binding IsRunning}" Value="True"><Setter Property="Data" Value="M0,0 H4 V14 H0 Z M8,0 H12 V14 H8 Z"/></DataTrigger></Style.Triggers>
+                        </Style></Path.Style></Path>
+                      </Button>
+                      <Button Style="{StaticResource FlatButton}" Height="33" Width="33" Margin="5,0,0,0" Tag="{Binding}" Click="TimerReset_Click" Padding="0" ToolTip="Reset timer" AutomationProperties.Name="Reset timer">
+                        <Path Stroke="{StaticResource Cream}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeLineJoin="Round" Data="M8,3 A6,6 0 1 1 2,9 M11,0 L8,3 L11,6" Width="16" Height="16"/>
+                      </Button>
+                      <Button Style="{StaticResource FlatButton}" Content="×" FontSize="16" Background="Transparent" BorderThickness="0" Padding="0" Width="24" Height="28" Margin="2,0,0,0" ToolTip="Remove timer" AutomationProperties.Name="Remove timer" Tag="{Binding}" Click="TimerRemove_Click"/>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Style="{StaticResource IrisPanel}" Padding="10,12" Margin="0,6,0,0">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+                <Viewbox MaxWidth="126" MaxHeight="126" Margin="0,0,10,0">
+                  <Grid Width="112" Height="112">
+                    <Ellipse Stroke="#3C907CD0" StrokeThickness="6"/>
+                    <Ellipse x:Name="PomoRing" StrokeThickness="6" StrokeDashCap="Round" RenderTransformOrigin=".5,.5">
+                      <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                      <Ellipse.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#B392F0"/><GradientStop Color="#7635C9" Offset="1"/></LinearGradientBrush></Ellipse.Stroke>
+                    </Ellipse>
+                    <Viewbox Margin="11" StretchDirection="DownOnly"><TextBlock x:Name="PomodoroDisplay" Foreground="#181643" FontFamily="Georgia" FontWeight="Bold" FontSize="26" Typography.NumeralStyle="Lining" Typography.NumeralAlignment="Tabular"/></Viewbox>
+                  </Grid>
+                </Viewbox>
+                <Border Grid.Column="1" Padding="10,0,0,0" BorderBrush="#548A81C4" BorderThickness="1,0,0,0">
+                  <StackPanel VerticalAlignment="Center">
+                    <DockPanel>
+                      <Path Stroke="#7731B6" StrokeThickness="1.7" StrokeLineJoin="Round" Data="M10,6 C0,1 -2,18 10,19 C22,18 20,1 10,6 Z M6,3 L10,6 L14,3 M10,7 V1" Width="20" Height="20" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                      <TextBlock Text="Pomodoro" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" Foreground="{StaticResource Cream}"/>
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="1,3,0,11">
+                      <TextBlock x:Name="PomodoroPhaseText" Foreground="{StaticResource Cream}" FontSize="12.5"/>
+                      <TextBlock x:Name="PomodoroRound" Foreground="{StaticResource Cream}" FontSize="12.5"/>
+                    </StackPanel>
+                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
+                      <Grid.Resources><Style TargetType="Button" BasedOn="{StaticResource FlatButton}"><Setter Property="FontSize" Value="11.5"/><Setter Property="Height" Value="32"/><Setter Property="Padding" Value="0"/><Setter Property="FontWeight" Value="SemiBold"/></Style></Grid.Resources>
+                      <Button x:Name="PomodoroStartButton" Background="{DynamicResource IrisSelection}" Content="Start" Click="PomodoroStart_Click"/>
+                      <Button Grid.Column="1" Content="Skip" Click="PomodoroSkip_Click" Margin="4,0,0,0"/>
+                      <Button Grid.Column="2" Content="Reset" Click="PomodoroReset_Click" Margin="4,0,0,0"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </Border>
+            <Button x:Name="FocusPreferences" Style="{StaticResource FlatButton}" Padding="7,3" Height="28" Margin="0,8,0,0" Click="FocusPreferences_Click" AutomationProperties.Name="Pomodoro lengths and presets">
+              <Button.ToolTip><TextBlock x:Name="PomodoroStatus"/></Button.ToolTip>
+              <StackPanel Orientation="Horizontal"><TextBlock Text="Lengths &amp; presets" FontSize="11.5" FontWeight="SemiBold"/><TextBlock Text="   ›" FontWeight="Bold"/></StackPanel>
+            </Button>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+    </Border>
+
+    <Grid x:Name="SettingsHost" TextElement.Foreground="{StaticResource Cream}" Visibility="Collapsed" Grid.Column="1" Margin="14,54,14,12">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <DockPanel Margin="1,1,1,11" Height="37">
+        <Button x:Name="SettingsBack" Style="{StaticResource FlatButton}" Width="34" Height="34" Padding="0" Margin="0,0,10,0" Click="SettingsBack_Click" Visibility="Collapsed" ToolTip="Back to Settings (Esc)" AutomationProperties.Name="Back to Settings">
+          <Path Data="M10,1 L3,8 10,15" Stroke="{StaticResource Cream}" StrokeThickness="2" StrokeLineJoin="Round" Width="13" Height="16"/>
+        </Button>
+        <TextBlock x:Name="SettingsSave" DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Cream}" AutomationProperties.LiveSetting="Polite"/>
+        <TextBlock x:Name="SettingsTitle" Style="{StaticResource WidgetHeading}" FontSize="24" FontWeight="Bold" VerticalAlignment="Center" Text="Settings" Foreground="{StaticResource Cream}"/>
+      </DockPanel>
+      <ScrollViewer x:Name="SettingsPage" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+          <StackPanel x:Name="SettingsHome">
+            <Border Style="{StaticResource IrisPanel}" Padding="1,2">
+              <StackPanel>
+              <Button x:Name="OpenGeneral" Style="{StaticResource PreferenceRow}" AutomationProperties.Name="General" Tag="General" Click="OpenGroup_Click">
+                <StackPanel Orientation="Horizontal">
+                  <Path Width="24" Height="24" Stretch="Uniform" VerticalAlignment="Center" Stroke="#6639A9" StrokeThickness="2" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round" Data="M9,2 L15,2 16,5 19,6 22,6 24,11 21,13 21,16 22,19 18,22 15,20 13,21 11,24 6,22 6,19 4,17 1,16 1,10 4,9 6,6 6,4 Z M16.5,13 A4,4 0 1 0 8.5,13 A4,4 0 1 0 16.5,13"/>
+                  <TextBlock VerticalAlignment="Center" Margin="16,0,0,0" Text="General"/>
+                </StackPanel>
+              </Button>
+              <Border Height="1" Margin="12,0" Background="#B0FFFFFF"/>
+              <Button x:Name="OpenAppearance" Style="{StaticResource PreferenceRow}" AutomationProperties.Name="Appearance" Tag="Appearance" Click="OpenGroup_Click">
+                <StackPanel Orientation="Horizontal">
+                  <Path Width="24" Height="24" Stretch="Uniform" VerticalAlignment="Center" Stroke="#9E36BB" StrokeThickness="2" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round" Data="M8,14 L19,2 Q24,-1 22,5 L13,17 Z M8,14 Q4,13 4,17 Q4,21 1,21 Q10,26 13,17"/>
+                  <TextBlock VerticalAlignment="Center" Margin="16,0,0,0" Text="Appearance"/>
+                </StackPanel>
+              </Button>
+              <Border Height="1" Margin="12,0" Background="#B0FFFFFF"/>
+              <Button x:Name="OpenPhotos" Style="{StaticResource PreferenceRow}" AutomationProperties.Name="Photos" Tag="Photos" Click="OpenGroup_Click">
+                <StackPanel Orientation="Horizontal">
+                  <Path Width="24" Height="24" Stretch="Uniform" VerticalAlignment="Center" Stroke="#1962B1" StrokeThickness="2" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round" Data="M2,3 H22 V21 H2 Z M2,18 L9,11 14,16 17,13 22,18 M17,8 A1,1 0 1 0 17,8.1"/>
+                  <TextBlock VerticalAlignment="Center" Margin="16,0,0,0" Text="Photos"/>
+                </StackPanel>
+              </Button>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource IrisPanel}" Padding="1,2" Margin="0,11,0,0">
+              <StackPanel>
+              <Button x:Name="OpenProductivity" Style="{StaticResource PreferenceRow}" AutomationProperties.Name="Productivity" Tag="Productivity" Click="OpenGroup_Click">
+                <StackPanel Orientation="Horizontal">
+                  <Path Width="24" Height="24" Stretch="Uniform" VerticalAlignment="Center" Stroke="#007F85" StrokeThickness="2" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round" Data="M6,15 Q11,2 23,2 Q23,14 10,19 Z M9,10 Q4,9 2,13 L6,14 M15,17 Q16,21 12,23 L11,19 M5,18 L2,22 7,21 M18,8 A2,2 0 1 0 14,8 A2,2 0 1 0 18,8"/>
+                  <TextBlock VerticalAlignment="Center" Margin="16,0,0,0" Text="Productivity"/>
+                </StackPanel>
+              </Button>
+              <Border Height="1" Margin="12,0" Background="#B0FFFFFF"/>
+              <Button x:Name="OpenMusic" Style="{StaticResource PreferenceRow}" AutomationProperties.Name="Music &amp; Lyrics" Tag="Music" Click="OpenGroup_Click">
+                <StackPanel Orientation="Horizontal">
+                  <Path Width="24" Height="24" Stretch="Uniform" VerticalAlignment="Center" Stroke="#8040B1" StrokeThickness="2" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round" Data="M8,18 V5 L21,2 V15 M8,18 A3,3 0 1 0 2,18 A3,3 0 1 0 8,18 M21,15 A3,3 0 1 0 15,15 A3,3 0 1 0 21,15"/>
+                  <TextBlock VerticalAlignment="Center" Margin="16,0,0,0" Text="Music &amp; Lyrics"/>
+                </StackPanel>
+              </Button>
+              <Border Height="1" Margin="12,0" Background="#B0FFFFFF"/>
+              <Button x:Name="OpenData" Style="{StaticResource PreferenceRow}" AutomationProperties.Name="Data &amp; Backup" Tag="Data" Click="OpenGroup_Click">
+                <StackPanel Orientation="Horizontal">
+                  <Path Width="24" Height="24" Stretch="Uniform" VerticalAlignment="Center" Stroke="#4655C6" StrokeThickness="2" StrokeLineJoin="Round" StrokeEndLineCap="Round" StrokeStartLineCap="Round" Data="M2,6 A10,4 0 1 0 22,6 A10,4 0 1 0 2,6 V18 A10,4 0 0 0 22,18 V6 M2,12 A10,4 0 0 0 22,12"/>
+                  <TextBlock VerticalAlignment="Center" Margin="16,0,0,0" Text="Data &amp; Backup"/>
+                </StackPanel>
+              </Button>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <StackPanel x:Name="SettingsDetails" Visibility="Collapsed">
+            <StackPanel x:Name="GeneralGroup" Tag="General" Visibility="Collapsed">
+              <Border Style="{StaticResource IrisPanel}" Padding="13,5">
+                <StackPanel>
+                  <CheckBox x:Name="StartWithWindowsBox" Style="{StaticResource SettingSwitch}" Content="Start with Windows" Checked="StartWithWindows_Changed" Unchecked="StartWithWindows_Changed"/>
+                  <Border Height="1" Background="#A0FFFFFF"/>
+                  <CheckBox x:Name="TopmostBox" Style="{StaticResource SettingSwitch}" Content="Keep widget on top" Checked="TopmostBox_Changed" Unchecked="TopmostBox_Changed"/>
+                </StackPanel>
+              </Border>
+              <TextBlock Text="Closing the widget keeps Dayframe running in the system tray. Choose Exit there to quit." TextWrapping="Wrap" Margin="8,12" Foreground="{StaticResource Muted}"/>
+            </StackPanel>
+            <StackPanel x:Name="AppearanceGroup" Tag="Appearance" Visibility="Collapsed">
+              <Border Style="{StaticResource IrisPanel}" Padding="13,10,13,3">
+                <StackPanel>
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=GlassSlider, StringFormat={}{0:0}%}" FontSize="14" FontWeight="SemiBold"/>
+                    <TextBlock FontSize="14" FontWeight="Bold" Text="Calendar transparency"/>
+                  </DockPanel>
+                  <Slider x:Name="GlassSlider" Style="{StaticResource SettingSlider}" Minimum="0" Maximum="85" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,4,0,6" AutomationProperties.Name="Calendar transparency"/>
+                  <Border Height="1" Background="#A0FFFFFF"/>
+                  <CheckBox x:Name="MotionBox" Content="Animations" Style="{StaticResource SettingSwitch}" Click="Appearance_Changed" ToolTip="Photo motion, transitions and pulsing alerts follow Windows animation settings when enabled."/>
+                </StackPanel>
+              </Border>
+              <TextBlock Text="Accent color" FontSize="15" FontWeight="Bold" Margin="7,10,0,6"/>
+              <Border Style="{StaticResource IrisPanel}" Padding="10,6">
+                <UniformGrid x:Name="AccentChoices" Rows="1">
+                  <RadioButton Style="{StaticResource SettingSwatch}" GroupName="Accent" ToolTip="Violet" AutomationProperties.Name="Violet" Background="#C06AEF" Checked="Appearance_Changed"/>
+                  <RadioButton Style="{StaticResource SettingSwatch}" GroupName="Accent" ToolTip="Blue" AutomationProperties.Name="Blue" Background="#69ABFF" Checked="Appearance_Changed"/>
+                  <RadioButton Style="{StaticResource SettingSwatch}" GroupName="Accent" ToolTip="Teal" AutomationProperties.Name="Teal" Background="#47D4C4" Checked="Appearance_Changed"/>
+                  <RadioButton Style="{StaticResource SettingSwatch}" GroupName="Accent" ToolTip="Rose" AutomationProperties.Name="Rose" Background="#FF8FBC" Checked="Appearance_Changed"/>
+                  <RadioButton Style="{StaticResource SettingSwatch}" GroupName="Accent" ToolTip="Peach" AutomationProperties.Name="Peach" Background="#FFB782" Checked="Appearance_Changed"/>
+                </UniformGrid>
+              </Border>
+              <TextBlock Text="Density" FontSize="15" FontWeight="Bold" Margin="7,10,0,6"/>
+              <Border Style="{StaticResource IrisPanel}" Padding="4" ToolTip="Spacing for timers, daily tasks, tasks and reminder cards">
+                <UniformGrid Rows="1">
+                  <RadioButton x:Name="CompactDensity" Content="Compact" Style="{StaticResource DensityChoice}" GroupName="Density" Checked="Appearance_Changed"/>
+                  <RadioButton x:Name="ComfortableDensity" Content="Comfortable" Style="{StaticResource DensityChoice}" GroupName="Density" Checked="Appearance_Changed"/>
+                </UniformGrid>
+              </Border>
+            </StackPanel>
+            <StackPanel x:Name="PhotosGroup" Tag="Photos" Visibility="Collapsed">
+              <Border Style="{StaticResource IrisPanel}" Padding="13,10,13,4">
+                <StackPanel>
+                  <DockPanel Margin="0,0,0,10">
+                    <ComboBox x:Name="IntervalBox" DockPanel.Dock="Right" Style="{StaticResource ModernComboBox}" Width="116" Height="36" SelectionChanged="IntervalBox_SelectionChanged" DisplayMemberPath="Label" SelectedValuePath="Seconds" AutomationProperties.Name="Slideshow interval"/>
+                    <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="Change slide every"/>
+                  </DockPanel>
+                  <Border Height="1" Background="#A0FFFFFF"/>
+                  <CheckBox x:Name="FillBox" Style="{StaticResource SettingSwitch}" Content="Fill frame (crop edges)" Checked="FillBox_Changed" Unchecked="FillBox_Changed"/>
+                </StackPanel>
+              </Border>
+              <Button Style="{StaticResource GoldButton}" Margin="0,12" Content="Open photo library" Click="Library_Click"/>
+            </StackPanel>
+            <StackPanel x:Name="ProductivityGroup" Tag="Productivity" Visibility="Collapsed">
+              <Border Style="{StaticResource IrisPanel}" Padding="13,4" Margin="0,0,0,10">
+                <CheckBox x:Name="PriorityColourBox" Style="{StaticResource SettingSwitch}" Content="Colour tasks by priority" Checked="PriorityColourBox_Changed" Unchecked="PriorityColourBox_Changed"/>
+              </Border>
+            <!-- Session Lengths & Presets Card -->
+            <Border Style="{StaticResource IrisPanel}" Padding="10,9">
+              <Expander Style="{StaticResource SettingsExpander}" x:Name="FocusSettingsExpander" Header="Pomodoro lengths &amp; presets" Foreground="{StaticResource Cream}" FontSize="12.5" HorizontalContentAlignment="Stretch">
+              <StackPanel Margin="0,12,0,0">
+                <TextBlock Text="SESSION LENGTHS (MIN)" Foreground="{StaticResource Gold}" FontSize="9.5" FontWeight="Bold" />
+                <Grid Margin="0,10,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,5,0">
+                    <TextBlock Text="Focus" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,0,0,5" />
+                    <TextBox x:Name="FocusMinutesBox" Style="{StaticResource InputBox}" Height="35" HorizontalContentAlignment="Center" FontWeight="SemiBold" MaxLength="3" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Margin="3,0">
+                    <TextBlock Text="Short rest" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,0,0,5" />
+                    <TextBox x:Name="ShortRestMinutesBox" Style="{StaticResource InputBox}" Height="35" HorizontalContentAlignment="Center" FontWeight="SemiBold" MaxLength="3" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Margin="5,0,0,0">
+                    <TextBlock Text="Long rest" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,0,0,5" />
+                    <TextBox x:Name="LongRestMinutesBox" Style="{StaticResource InputBox}" Height="35" HorizontalContentAlignment="Center" FontWeight="SemiBold" MaxLength="3" />
+                  </StackPanel>
+                </Grid>
+                <TextBlock x:Name="LengthsValidation" Foreground="{StaticResource ErrorText}" FontSize="11.5" TextWrapping="Wrap" />
+                <Button x:Name="ApplyLengthsButton" Style="{StaticResource FlatButton}" Content="Apply lengths" Height="34" Margin="0,4,0,0" Click="ApplyLengths_Click" HorizontalAlignment="Stretch" />
+                <TextBlock Text="Applying starts a fresh focus round." Foreground="{StaticResource SubtleMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,13" />
+
+                <Border BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Margin="0,0,0,13" />
+
+                <TextBlock Text="SAVED PRESETS" Foreground="{StaticResource Gold}" FontSize="9.5" FontWeight="Bold" />
+                <Border Background="#D9E5F5" BorderBrush="#ACB7DC" BorderThickness="1" CornerRadius="9" Margin="0,8,0,11" Padding="3">
+                  <ListBox x:Name="PresetBox"
+                           MinHeight="38"
+                           MaxHeight="126"
+                           Background="Transparent"
+                           Foreground="{StaticResource Cream}"
+                           BorderThickness="0"
+                           ItemContainerStyle="{StaticResource ChoiceListItem}"
+                           SelectionChanged="PresetBox_SelectionChanged"
+                           ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox.Resources>
+                      <Style TargetType="{x:Type ScrollBar}" BasedOn="{StaticResource DarkScrollBar}" />
+                    </ListBox.Resources>
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Text="{Binding Name}" Foreground="{StaticResource Cream}" FontSize="12.5" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Summary}" Foreground="{StaticResource Muted}" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </Border>
+                <TextBlock Text="Preset name" Foreground="{StaticResource Muted}" FontSize="11.5" Margin="0,0,0,5" />
+                <TextBox x:Name="PresetNameBox" Style="{StaticResource InputBox}" Height="35" MaxLength="40" ToolTip="Preset name" />
+                <TextBlock x:Name="PresetNameValidation" Foreground="{StaticResource ErrorText}" FontSize="11.5" TextWrapping="Wrap" />
+                <Grid Margin="0,8,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Button x:Name="SavePresetButton" Style="{StaticResource GoldButton}" Content="Save preset" Height="34" Click="SavePreset_Click" Margin="0,0,7,0" />
+                  <Button Grid.Column="1" x:Name="DeletePresetButton" Style="{StaticResource DangerButton}" Content="Delete" Width="72" Height="34" Click="DeletePreset_Click" />
+                </Grid>
+                <TextBlock x:Name="PresetStatus" Foreground="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,8,0,0" />
+              </StackPanel>
+              </Expander>
+            </Border>
+            </StackPanel>
+            <StackPanel x:Name="MusicGroup" Tag="Music" Visibility="Collapsed">
+              <Border Style="{StaticResource IrisPanel}" Padding="13,10" Margin="0,0,0,10">
+                <StackPanel>
+                  <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Value, ElementName=MusicVolume, StringFormat={}{0:0%}}" FontWeight="SemiBold"/>
+                    <TextBlock Text="Volume" FontSize="14" FontWeight="SemiBold"/>
+                  </DockPanel>
+                  <Slider Style="{StaticResource SettingSlider}" Minimum="0" Maximum="1" SmallChange=".01" LargeChange=".1" Value="{Binding Value, ElementName=MusicVolume, Mode=TwoWay}" AutomationProperties.Name="Music volume"/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource IrisPanel}" Padding="10,9">
+                <Expander Style="{StaticResource SettingsExpander}" x:Name="LyricsSettings" Header="Lyrics · API connection" Expanded="LyricsSettings_Expanded" HorizontalContentAlignment="Stretch">
+          <StackPanel Margin="4,7">
+            <Label Target="{Binding ElementName=CockpitBase}" Content="API Base URL" Padding="0,0,0,3"/>
+            <TextBox x:Name="CockpitBase" Style="{StaticResource InputBox}" Height="29" Padding="6,2"/>
+            <Label Target="{Binding ElementName=CockpitKey}" Content="API key" Padding="0,5,0,3"/>
+            <PasswordBox x:Name="CockpitKey" Height="29" Padding="6,2"/>
+            <WrapPanel Margin="0,6,0,0">
+              <Button Style="{StaticResource FlatButton}" Content="Save connection" Click="CockpitSave_Click" Padding="9,3"/>
+              <Button x:Name="LyricsTestConnection" Style="{StaticResource FlatButton}" Content="Test connection" Click="TestConnection_Click" Margin="5,0,0,0" Padding="9,3" ToolTip="Request the model list using the fields above"/>
+            </WrapPanel>
+            <TextBlock x:Name="CockpitStatus" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,4,0,0"/>
+          </StackPanel>
+        </Expander>
+              </Border>
+            </StackPanel>
+            <StackPanel x:Name="DataGroup" Tag="Data" Visibility="Collapsed">
+              <Border Style="{StaticResource IrisPanel}" Padding="13,12">
+                <StackPanel>
+                  <TextBlock FontWeight="SemiBold" FontSize="15" Text="Library backup"/>
+                  <TextBlock Text="Save photos, quotes, timers, tasks, reminders and preferences in a ZIP file." Margin="0,6,0,12" TextWrapping="Wrap"/>
+                  <Button Style="{StaticResource GoldButton}" Content="Create backup…" Click="CreateBackup_Click"/>
+                  <Button Style="{StaticResource FlatButton}" Content="Restore backup…" Margin="0,9,0,0" Click="RestoreSettings_Click"/>
+                  <TextBlock Text="Restoring adds items to your library and applies the saved preferences." Margin="0,12,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+              </Border>
+              <TextBlock x:Name="BackupResult" TextWrapping="Wrap" Margin="8,10"/>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Music page. Playback is owned by MainWindow.Music.cs and keeps running on every other tab. -->
+    <Grid x:Name="MusicPage" Visibility="Collapsed" Grid.Column="1" Margin="14,54,14,12">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <StackPanel x:Name="MusicPlayerHeader">
+        <DockPanel>
+          <Button x:Name="MusicAddFolder" DockPanel.Dock="Right" Style="{StaticResource GoldButton}" Content="+ Folder" Height="28" Padding="10,2" Click="MusicAddFolder_Click" ToolTip="Add every song in a folder"/>
+          <Button x:Name="MusicAddFiles" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Content="+ Files" Height="28" Margin="0,0,5,0" Padding="8,2" Click="MusicAddFiles_Click" ToolTip="Add single music files"/>
+          <TextBlock Text="Music" Style="{StaticResource WidgetHeading}" VerticalAlignment="Center"/>
+        </DockPanel>
+
+        <Border Background="{StaticResource GlassCard}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" CornerRadius="12" Padding="10,8" Margin="0,7,0,7">
+          <StackPanel>
+            <DockPanel>
+              <Button x:Name="OpenLyrics" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Content="Lyrics"
+                      Height="26" Padding="10,1" Margin="6,0,0,0" Click="OpenLyrics_Click" ToolTip="Read lyrics for this track"/>
+              <StackPanel>
+            <TextBlock x:Name="MusicNowTitle" Text="Nothing playing" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Cream}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="MusicNowSubtitle" Text="Add a folder to start a playlist." FontSize="10.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+              </StackPanel>
+            </DockPanel>
+
+            <Grid Margin="0,7,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <TextBlock x:Name="MusicElapsed" Text="0:00" FontSize="10" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Width="30"/>
+              <Slider x:Name="MusicSeek" Grid.Column="1" Minimum="0" Maximum="1" Margin="2,0" VerticalAlignment="Center" IsEnabled="False"
+                      Thumb.DragStarted="MusicSeek_DragStarted" Thumb.DragCompleted="MusicSeek_DragCompleted" AutomationProperties.Name="Playback position"/>
+              <TextBlock x:Name="MusicDuration" Grid.Column="2" Text="0:00" FontSize="10" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextAlignment="Right" Width="30"/>
+            </Grid>
+
+            <Grid Margin="0,5,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <!-- Only the play button carries a filled pill, so the primary is never in doubt. The two
+                     toggles get that same pill when they are on: this palette's accent is another dark
+                     blue, so a tinted glyph alone would not read as a state at this size. -->
+                <Button x:Name="MusicShuffleButton" Style="{StaticResource FlatButton}" Background="Transparent" BorderBrush="Transparent" Width="30" Height="30" Padding="0" FontFamily="Segoe MDL2 Assets" FontSize="14" Content="&#xE8B1;" Click="MusicShuffle_Click" ToolTip="Shuffle" AutomationProperties.Name="Shuffle"/>
+                <Button x:Name="MusicPrevious" Style="{StaticResource FlatButton}" Background="Transparent" BorderBrush="Transparent" Opacity="0.75" Width="30" Height="30" Margin="3,0,0,0" Padding="0" FontFamily="Segoe MDL2 Assets" FontSize="14" Content="&#xE892;" Click="MusicPrevious_Click" ToolTip="Previous track" AutomationProperties.Name="Previous track"/>
+                <Button x:Name="MusicPlay" Style="{StaticResource GoldButton}" Width="34" Height="34" Margin="3,0,0,0" Padding="0" Click="MusicPlay_Click" ToolTip="Play" AutomationProperties.Name="Play or pause">
+                  <Path x:Name="MusicPlayGlyph" Data="M 0,0 L 10,6 L 0,12 Z" Fill="{StaticResource Cream}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                </Button>
+                <Button x:Name="MusicNext" Style="{StaticResource FlatButton}" Background="Transparent" BorderBrush="Transparent" Opacity="0.75" Width="30" Height="30" Margin="3,0,0,0" Padding="0" FontFamily="Segoe MDL2 Assets" FontSize="14" Content="&#xE893;" Click="MusicNext_Click" ToolTip="Next track" AutomationProperties.Name="Next track"/>
+                <Button x:Name="MusicRepeatButton" Style="{StaticResource FlatButton}" Background="Transparent" BorderBrush="Transparent" Width="30" Height="30" Margin="3,0,0,0" Padding="0" FontFamily="Segoe MDL2 Assets" FontSize="14" Content="&#xE8EE;" Click="MusicRepeat_Click" ToolTip="Repeat off" AutomationProperties.Name="Repeat"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE767;" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <Slider x:Name="MusicVolume" Width="64" Minimum="0" Maximum="1" SmallChange="0.01" LargeChange="0.1"
+                        IsMoveToPointEnabled="True" VerticalAlignment="Center" ValueChanged="MusicVolume_Changed" AutomationProperties.Name="Volume"/>
+                <TextBlock x:Name="MusicVolumePercent" Width="34" Margin="3,0,0,0" VerticalAlignment="Center" TextAlignment="Right"
+                           Foreground="{StaticResource Muted}" FontSize="11" Text="{Binding Value, ElementName=MusicVolume, StringFormat={}{0:0%}}"/>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <Grid Grid.Row="1" x:Name="MusicPlaylistPanel">
+        <ScrollViewer x:Name="MusicScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl x:Name="MusicList"><ItemsControl.ItemTemplate><DataTemplate>
+            <Border Background="{StaticResource GlassCard}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" CornerRadius="8" Padding="6,3" Margin="0,0,0,3" Cursor="Hand"
+                    MouseLeftButtonDown="MusicRow_Click" ToolTip="{Binding Path}">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="15"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Marker}" FontFamily="{Binding MarkerFont}" FontSize="9" Foreground="{StaticResource Gold}" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Margin="2,0,0,0">
+                  <TextBlock Text="{Binding DisplayName}" FontSize="11.5" Foreground="{StaticResource Cream}" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Subtitle}" FontSize="10" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <Button Grid.Column="2" Style="{StaticResource FlatButton}" Width="25" Height="24" Padding="0" Content="×" Click="MusicRemove_Click" ToolTip="Remove from playlist" AutomationProperties.Name="Remove from playlist"/>
+              </Grid>
+            </Border>
+          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        </ScrollViewer>
+        <!-- Same empty-state composition as the image page, so a new tab does not feel like a blank panel. -->
+        <StackPanel x:Name="MusicEmpty" VerticalAlignment="Center" Margin="16,0">
+          <Border Width="48" Height="48" CornerRadius="24" Background="#55EDEBFA" BorderBrush="#C5B7EA" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,14">
+            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="20" Text="&#xEC4F;" Foreground="{StaticResource Gold}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <TextBlock Text="Bring your own soundtrack." FontFamily="Georgia" FontSize="20" Foreground="{StaticResource Cream}" TextAlignment="Center" TextWrapping="Wrap"/>
+          <!-- A fixed measure, so the last word never drops to a line of its own on a wide window. -->
+          <TextBlock Text="Add a folder of music, pick single files, or drop them straight onto the widget." FontSize="11.5" Foreground="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="290" Margin="0,10,0,0" LineHeight="18"/>
+          <Button Content="+ Add a folder" Style="{StaticResource GoldButton}" Height="28" Padding="13,2" HorizontalAlignment="Center" Margin="0,16,0,0" Click="MusicAddFolder_Click"/>
+        </StackPanel>
+      </Grid>
+      <Grid x:Name="LyricsPane" Grid.RowSpan="2" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,8">
+          <Button x:Name="LyricsBack" DockPanel.Dock="Left" Style="{StaticResource FlatButton}" Content="‹  Music" Height="28" Padding="9,1" Click="LyricsBack_Click" AutomationProperties.Name="Back to Music"/>
+          <Button x:Name="LyricsSourcesButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Content="Sources" Height="28" Padding="9,1" Click="LyricsSources_Click"/>
+          <TextBlock Text="Lyrics" Style="{StaticResource WidgetHeading}" VerticalAlignment="Center" Margin="10,0,4,0"/>
+        </DockPanel>
+        <Border Grid.Row="1" Background="{StaticResource GlassCard}" CornerRadius="14" BorderBrush="{StaticResource Hairline}" BorderThickness="1" Padding="13,11">
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,8">
+              <Button x:Name="LyricsPlay" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Width="31" Height="30" Padding="0" Margin="5,0,0,0" FontFamily="Segoe MDL2 Assets" Content="&#xE768;" Click="LyricsPlay_Click"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="LyricsTitle" FontFamily="Georgia" FontSize="18" Foreground="{StaticResource Cream}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="LyricsCredit" FontSize="10.5" Margin="0,3,0,0" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+            </DockPanel>
+            <ScrollViewer x:Name="LyricsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel x:Name="LyricsLines" Margin="0,3,4,0"/>
+            </ScrollViewer>
+            <ScrollViewer x:Name="LyricsSourcePane" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="0,3,4,0">
+                <Label Target="{Binding ElementName=LyricsQuery}" Content="Song or artist" Padding="0,0,0,4"/>
+                <DockPanel>
+                  <Button x:Name="LyricsSearch" DockPanel.Dock="Right" Style="{StaticResource GoldButton}" Content="Search" Height="30" Margin="5,0,0,0" Padding="10,1" Click="LyricsSearch_Click"/>
+                  <TextBox x:Name="LyricsQuery" Style="{StaticResource InputBox}" Height="30" Padding="6,3" MaxLength="200" KeyDown="LyricsQuery_KeyDown"/>
+                </DockPanel>
+                <TextBlock x:Name="LyricsHint" TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="11" Margin="0,5,0,6"/>
+                <WrapPanel Margin="0,0,0,3">
+                  <Button x:Name="LyricsWhisper" Style="{StaticResource GoldButton}" Content="Whisper offline" Height="28" Padding="9,1" Margin="0,0,5,4" Click="LyricsWhisper_Click"/>
+                  <Button Style="{StaticResource FlatButton}" Content="Import file…" Height="28" Padding="9,1" Margin="0,0,5,4" Click="LyricsImport_Click" ToolTip="Import LRC or plain text"/>
+                  <Button x:Name="LyricsAi" Style="{StaticResource FlatButton}" Content="Online AI…" Height="28" Padding="9,1" Margin="0,0,0,4" Click="LyricsAi_Click" ToolTip="Transcribe with the configured API provider"/>
+                </WrapPanel>
+                <ItemsControl x:Name="LyricsMatches"><ItemsControl.ItemTemplate><DataTemplate>
+                  <Button Style="{StaticResource FlatButton}" HorizontalContentAlignment="Stretch" Margin="0,0,0,4" Padding="8,4" Click="LyricsMatch_Click">
+                    <StackPanel><TextBlock Text="{Binding TrackName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Label}" FontSize="10.5" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel>
+                  </Button>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <Grid x:Name="DailyPage" Visibility="Collapsed" Grid.Column="1" Margin="14,54,14,12">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <StackPanel>
+        <DockPanel>
+          <Button x:Name="DailyNew" DockPanel.Dock="Right" Style="{StaticResource GoldButton}" Content="+ Add" Height="28" Padding="10,2" Click="DailyNew_Click"/>
+          <Button x:Name="TaskViewToggle" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource FlatButton}" Height="28" Margin="0,0,5,0" Padding="8,2" Click="TaskViewToggle_Click" Content="Calendar"/>
+          <TextBlock x:Name="TaskPageTitle" Text="Daily tasks" Style="{StaticResource WidgetHeading}" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBlock x:Name="DailySummary" FontSize="11" Foreground="{StaticResource Cream}" Margin="0,3,0,7"/>
+        <Border x:Name="DailyForm" Visibility="Collapsed" Background="{StaticResource GlassCard}" CornerRadius="10" Padding="8" Margin="0,0,0,5">
+          <StackPanel>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <StackPanel><Label Target="{Binding ElementName=DailyName}" Content="Task name" Padding="0,0,0,2"/>
+                <TextBox x:Name="DailyName" Style="{StaticResource InputBox}" Height="30" Padding="6,2" MaxLength="100" KeyDown="DailyInput_KeyDown"/></StackPanel>
+              <StackPanel x:Name="GoalEditor" Grid.Column="1" Width="50" Margin="6,0,0,0"><Label Target="{Binding ElementName=DailyTarget}" Content="Goal" Padding="0,0,0,2"/>
+                <TextBox x:Name="DailyTarget" Style="{StaticResource InputBox}" Text="1" Height="30" Padding="3,2" MaxLength="3" HorizontalContentAlignment="Center" KeyDown="DailyInput_KeyDown"/></StackPanel>
+              <StackPanel x:Name="PriorityEditor" Grid.Column="1" Visibility="Collapsed" Width="108" Margin="6,0,0,0"><Label Target="{Binding ElementName=TaskPriorityBox}" Content="Priority" Padding="0,0,0,2"/>
+                <ComboBox x:Name="TaskPriorityBox" Style="{StaticResource ModernComboBox}" FontSize="12" Height="30" VerticalContentAlignment="Center" AutomationProperties.Name="Task priority" ToolTip="High priority adds a red marker to this task on the calendar."/></StackPanel>
+            </Grid>
+            <StackPanel x:Name="TaskScheduleEditor" Visibility="Collapsed" Margin="0,6,0,0">
+              <DockPanel>
+                <Button x:Name="TaskColourButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Height="26" Padding="8,1" Click="TaskColour_Click" AutomationProperties.Name="Choose task colour">
+                  <StackPanel Orientation="Horizontal"><Border x:Name="TaskColourSample" Width="12" Height="12" BorderThickness="1" CornerRadius="6" Margin="0,0,5,0" VerticalAlignment="Center"/><TextBlock Text="Colour ▾" FontSize="11"/></StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox x:Name="UseSchedule" Content="Schedule" Margin="0,0,14,0" Click="ScheduleOptions_Click"/>
+                <CheckBox x:Name="AllDayTask" Content="All day" Click="ScheduleOptions_Click"/>
+                </StackPanel>
+              </DockPanel>
+              <Popup x:Name="TaskColourPopup" Placement="Bottom" PlacementTarget="{Binding ElementName=TaskColourButton}" StaysOpen="False" AllowsTransparency="True">
+                <Border Width="220" Padding="10" CornerRadius="12" BorderThickness="1" BorderBrush="#ADB6CF" Background="#F8F7FF" PreviewKeyDown="TaskColourPopup_KeyDown">
+                  <StackPanel KeyboardNavigation.TabNavigation="Cycle">
+                    <DockPanel Margin="0,0,0,5"><Button x:Name="AutoColour" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Height="24" Padding="7,0" FontSize="11" Click="AutoColour_Click" Content="Automatic"/><TextBlock Text="Task colour" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel>
+                    <UniformGrid x:Name="PresetSwatches" Columns="5"/>
+                    <DockPanel Margin="0,7,0,4">
+                      <Button x:Name="AddSwatch" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Width="27" Height="24" Padding="0" Content="+" AutomationProperties.Name="Add custom colour" Click="AddSwatch_Click"/>
+                      <Button x:Name="RemoveSwatch" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Height="24" Padding="7,0" FontSize="11" Margin="0,0,4,0" Content="Remove" Click="RemoveSwatch_Click"/>
+                      <TextBlock x:Name="CustomColourLabel" VerticalAlignment="Center" FontSize="11"/>
+                    </DockPanel>
+                    <UniformGrid x:Name="CustomSwatches" Columns="5"/>
+                  </StackPanel>
+                </Border>
+              </Popup>
+              <Grid x:Name="ScheduleFields" Margin="0,5,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="*"/><ColumnDefinition Width="78"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="4"/><RowDefinition Height="30"/></Grid.RowDefinitions>
+                <TextBlock Text="Start" VerticalAlignment="Center"/>
+                <DatePicker x:Name="TaskStartDate" Grid.Column="1" Style="{StaticResource GlassDatePicker}" AutomationProperties.Name="Start date" SelectedDateChanged="TaskStartDate_Changed"/>
+                <ComboBox x:Name="TaskStartTime" Grid.Column="2" Margin="4,0,0,0" IsEditable="True" VerticalContentAlignment="Center" AutomationProperties.Name="Start time" ToolTip="Start time (HH:mm)"/>
+                <TextBlock Grid.Row="2" Text="End" VerticalAlignment="Center"/>
+                <DatePicker x:Name="TaskEndDate" Grid.Row="2" Grid.Column="1" Style="{StaticResource GlassDatePicker}" AutomationProperties.Name="End date"/>
+                <ComboBox x:Name="TaskEndTime" Grid.Row="2" Grid.Column="2" Margin="4,0,0,0" IsEditable="True" VerticalContentAlignment="Center" AutomationProperties.Name="End time" ToolTip="End time (HH:mm)"/>
+              </Grid>
+            </StackPanel>
+            <TextBlock x:Name="DailyError" Visibility="Collapsed" FontSize="11" Foreground="{StaticResource ErrorText}" TextWrapping="Wrap"/>
+            <DockPanel Margin="0,6,0,0">
+              <Button x:Name="EditorDelete" DockPanel.Dock="Left" Visibility="Collapsed" Content="Delete…" Style="{StaticResource DangerButton}" Height="26" Padding="8,1" Click="EditorDelete_Click" ToolTip="Delete this task"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Button Content="Cancel" Style="{StaticResource FlatButton}" Height="26" Padding="8,1" Click="DailyCancel_Click"/>
+              <Button x:Name="DailyAdd" Content="Add task" Style="{StaticResource GoldButton}" Height="26" Padding="10,1" Margin="5,0,0,0" Click="DailyAdd_Click"/>
+              </StackPanel>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <Grid x:Name="TaskListBody" Grid.Row="1" ClipToBounds="True">
+      <ScrollViewer x:Name="DailyScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="DailyList"><ItemsControl.ItemTemplate><DataTemplate>
+          <Border Background="{StaticResource GlassCard}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" CornerRadius="8" Padding="{DynamicResource ListInset}" Margin="0,0,0,3">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <primitives:Thumb Cursor="SizeNS" Margin="-3,0,2,0" ToolTip="Drag to reorder" AutomationProperties.Name="Reorder task" DragStarted="TaskGrip_Started" DragDelta="TaskGrip_Moved" DragCompleted="TaskGrip_Released">
+                <primitives:Thumb.Template><ControlTemplate TargetType="primitives:Thumb">
+                  <Border Background="Transparent"><Path Stroke="{StaticResource Muted}" StrokeThickness="2" StrokeDashArray="1,1" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 1,0 L 1,10 M 5,0 L 5,10"/></Border>
+                </ControlTemplate></primitives:Thumb.Template>
+              </primitives:Thumb>
+              <CheckBox Grid.Column="1" IsChecked="{Binding Complete, Mode=OneWay}" Click="DailyCheck_Click" VerticalAlignment="Center" AutomationProperties.Name="{Binding Title}" ToolTip="{Binding Title}">
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding Schedule.Label}" FontSize="10" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Schedule}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                  </TextBlock>
+                </StackPanel>
+              </CheckBox>
+              <TextBlock Grid.Column="2" Text="{Binding ProgressLabel}" Visibility="{Binding IncrementVisibility}" FontSize="10.5" Margin="4,0" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+              <Button Grid.Column="3" Style="{StaticResource FlatButton}" Visibility="{Binding IncrementVisibility}" IsEnabled="{Binding CanIncrement}" Height="24" Padding="5,0" FontSize="11" Content="+1" Click="DailyIncrement_Click" ToolTip="Log one unit"/>
+              <Button Grid.Column="4" Style="{StaticResource FlatButton}" Margin="3,0,0,0" Width="25" Height="24" Padding="0" FontFamily="Segoe MDL2 Assets" FontSize="11" Content="&#xE70F;" Click="DailyEdit_Click" ToolTip="Edit task" AutomationProperties.Name="Edit task"/>
+              <Button Grid.Column="5" Style="{StaticResource FlatButton}" Margin="3,0,0,0" Width="25" Height="24" Padding="0" Content="×" Click="DailyDelete_Click" ToolTip="Remove task" AutomationProperties.Name="Remove task"/>
+            </Grid>
+          </Border>
+        </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      </ScrollViewer>
+      <Border x:Name="TaskDropLine" Visibility="Collapsed" VerticalAlignment="Top" Height="2" Margin="2,0,8,0" CornerRadius="1" Background="{StaticResource FocusGold}" IsHitTestVisible="False">
+        <Border.RenderTransform><TranslateTransform x:Name="TaskDropOffset"/></Border.RenderTransform>
+      </Border>
+      </Grid>
+      <local:TaskCalendarView x:Name="TaskPlanner" Visibility="Collapsed" Grid.Row="1"/>
+    </Grid>
+    <Border x:Name="WorkspaceHeader" Grid.Column="1" VerticalAlignment="Top" Height="54" Visibility="Collapsed" Background="Transparent" CornerRadius="12,12,0,0" Padding="14,8" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Control Style="{StaticResource WidgetBrand}"/>
+        <Button x:Name="WorkspacePin" Grid.Column="1" Content="PIN" Click="Pin_Click" Style="{StaticResource GlassButton}" FontSize="10" FontWeight="Bold" Height="36" Margin="0,0,7,0" ToolTip="Always on top"/>
+        <Button x:Name="WorkspaceMinimize" Grid.Column="2" Content="−" Click="Minimize_Click" Style="{StaticResource GlassButton}" Width="36" Height="36" Padding="0" FontSize="20" Margin="0,0,7,0" ToolTip="Minimize to system tray" AutomationProperties.Name="Minimize to system tray"/>
+        <Button Grid.Column="3" Content="×" Click="Close_Click" Style="{StaticResource GlassButton}" Width="36" Height="36" Padding="0" FontSize="22" ToolTip="Hide to system tray" AutomationProperties.Name="Hide to system tray"/>
+      </Grid>
+    </Border>
+    <local:LibraryView x:Name="GalleryPage" Grid.Column="1" Margin="14,54,14,11" Visibility="Collapsed"/>
+    <ContentControl x:Name="ReminderHost" Grid.Column="1" Margin="0,54,0,0" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+    <Border x:Name="TimerAlarmBanner" Grid.Column="1" Panel.ZIndex="20" Visibility="Collapsed"
+            VerticalAlignment="Bottom" Margin="12,0,12,14" Padding="12" CornerRadius="12"
+            Background="#FFF1D6" BorderBrush="#B47A30" BorderThickness="1">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+          <TextBlock x:Name="TimerAlarmHeading" Text="Timer finished" Foreground="#3B314B" FontSize="13" FontWeight="Bold" TextWrapping="Wrap"/>
+          <TextBlock x:Name="TimerAlarmDetail" Foreground="#5C4F60" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Button x:Name="StopTimerAlarmButton" Grid.Column="1" Content="Stop alarm" Style="{StaticResource GoldButton}"
+                MinWidth="100" Height="36" VerticalAlignment="Center" Click="StopTimerAlarm_Click"
+                AutomationProperties.Name="Stop timer alarm" ToolTip="Stop the ringing. The alarm also stops automatically after 3 minutes."/>
+      </Grid>
+    </Border>
+    <!-- AllowsTransparency makes this a layered window, which Windows hit-tests by pixel alpha.
+         While the rail is faded out the column would render fully transparent and go click-through,
+         so moving the pointer off the photo told the window the mouse had left and hid the tabs again.
+         This nearly invisible layer keeps the column part of the window at every rail opacity. -->
+    <Border x:Name="RailHitLayer" Grid.Column="0" Background="#02000000" CornerRadius="25,0,0,25" MouseEnter="NavigationRail_MouseEnter" />
+    <Border x:Name="NavigationRail" Grid.Column="0" Background="#35DCEAF9" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1,1,1,1" CornerRadius="25,0,0,25" Padding="4,6,4,5" VerticalAlignment="Stretch" MouseEnter="NavigationRail_MouseEnter">
+      <Grid><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <StackPanel x:Name="NavigationItems">
+        <RadioButton x:Name="ImageTab" Tag="Image" Click="ImageTabClick" Style="{StaticResource RailTab}" GroupName="Pages" Checked="Navigation_Checked" ToolTip="Images (Alt+1)" AutomationProperties.Name="Image">
+          <StackPanel><Path Data="M 1,1 L 19,1 L 19,17 L 1,17 Z M 3,14 L 8,8 L 12,12 L 15,9 L 18,14 M 14,5 L 15,5" Style="{StaticResource RailIcon}"/><TextBlock Text="Image" Style="{StaticResource RailLabel}"/></StackPanel>
+        </RadioButton>
+        <RadioButton x:Name="MusicTab" Tag="Music" Style="{StaticResource RailTab}" GroupName="Pages" Checked="Navigation_Checked" ToolTip="Music player (Alt+8)" AutomationProperties.Name="Music">
+          <StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="21" Text="&#xEC4F;" HorizontalAlignment="Center"/><TextBlock Text="Music" Style="{StaticResource RailLabel}"/></StackPanel>
+        </RadioButton>
+        <RadioButton x:Name="FocusTab" Tag="Focus" Style="{StaticResource RailTab}" GroupName="Pages" Checked="Navigation_Checked" ToolTip="Timers and Pomodoro (Alt+2)" AutomationProperties.Name="Focus">
+          <StackPanel><Path Data="M 10,1 A 9,9 0 1 1 9.99,1 M 10,4 L 10,10 L 14,12" Style="{StaticResource RailIcon}"/><TextBlock Text="Focus" Style="{StaticResource RailLabel}"/></StackPanel>
+        </RadioButton>
+        <RadioButton x:Name="ReminderTab" Tag="Reminder" Style="{StaticResource RailTab}" GroupName="Pages" Checked="Navigation_Checked" ToolTip="Reminders (Alt+3)" AutomationProperties.Name="Reminder">
+          <StackPanel><Grid><Path Data="M 3,14 L 5,11 L 5,7 C 5,0 15,0 15,7 L 15,11 L 17,14 Z M 8,17 C 9,20 11,20 12,17" Style="{StaticResource RailIcon}"/><Ellipse x:Name="RailReminderLight" Fill="#FF7878" Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed"/></Grid><TextBlock Text="Reminder" Style="{StaticResource RailLabel}"/></StackPanel>
+        </RadioButton>
+        <RadioButton x:Name="CalendarTab" Tag="Calendar" Style="{StaticResource RailTab}" GroupName="Pages" Checked="Navigation_Checked" ToolTip="Calendar (Alt+4)" AutomationProperties.Name="Calendar">
+          <StackPanel><Path Data="M 2,4 L 18,4 L 18,19 L 2,19 Z M 2,8 L 18,8 M 6,1 L 6,6 M 14,1 L 14,6 M 6,12 L 8,12 M 12,12 L 14,12 M 6,16 L 8,16" Style="{StaticResource RailIcon}"/><TextBlock Text="Calendar" Style="{StaticResource RailLabel}"/></StackPanel>
+        </RadioButton>
+        <RadioButton x:Name="DailyTab"  Tag="Daily" GroupName="Pages" Checked="Navigation_Checked" Style="{StaticResource RailTab}" ToolTip="Daily (Alt+5)" AutomationProperties.Name="Daily">
+          <StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="21" Text="&#xE9D5;" HorizontalAlignment="Center"/><TextBlock Text="Daily" Style="{StaticResource RailLabel}"/></StackPanel>
+        </RadioButton>
+        <RadioButton x:Name="TasksTab"  Tag="Tasks" GroupName="Pages" Checked="Navigation_Checked" Style="{StaticResource RailTab}" ToolTip="Tasks (Alt+7)" AutomationProperties.Name="Tasks">
+          <StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="21" Text="&#xE8FD;" HorizontalAlignment="Center"/><TextBlock Text="Tasks" Style="{StaticResource RailLabel}"/></StackPanel>
+        </RadioButton>
+      </StackPanel>
+        <RadioButton x:Name="SettingsTab" Grid.Row="1" Tag="Settings" GroupName="Pages" Checked="Navigation_Checked" Style="{StaticResource RailTab}" ToolTip="Settings (Alt+6)" AutomationProperties.Name="Settings">
+          <StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="21" Text="&#xE713;" HorizontalAlignment="Center"/><TextBlock Text="Settings" Style="{StaticResource RailLabel}"/></StackPanel>
+        </RadioButton>
+      </Grid>
+    </Border>
+    <Button x:Name="ReminderSignal" Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,68,12,0" Visibility="Collapsed" Style="{StaticResource DangerButton}" Padding="8,5" Click="ReminderSignal_Click" ToolTip="Open reminders that need attention" AutomationProperties.Name="Reminders need attention">
+      <StackPanel Orientation="Horizontal"><Ellipse x:Name="ReminderLight" Width="8" Height="8" Fill="#FF7878" Margin="0,0,6,0"/><TextBlock x:Name="ReminderSignalText" FontSize="11"/></StackPanel>
+    </Button>
+    <primitives:Thumb x:Name="WorkspaceResize" Grid.Column="1" Visibility="Collapsed" Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" DragDelta="Resize_DragDelta" ToolTip="Drag to resize">
+      <primitives:Thumb.Template><ControlTemplate TargetType="primitives:Thumb"><Border Background="Transparent"><Path Data="M 6,16 L 16,6 M 11,16 L 16,11" Stroke="{StaticResource Gold}" StrokeThickness="1.3"/></Border></ControlTemplate></primitives:Thumb.Template>
+    </primitives:Thumb>
+  </Grid>
+</Window>

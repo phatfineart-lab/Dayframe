@@ -1,0 +1,201 @@
+using System.Globalization;
+using System.Text.Json.Serialization;
+
+namespace Dayframe;
+
+public enum ReminderKind { Subscription, OilChange, CreditCard, Invoice, Birthday, Anniversary, Ceremony, Bill, Other }
+public enum RepeatUnit { None, Daily, Weekly, Monthly, Yearly }
+
+public sealed class ReminderRecord
+{
+    public DateTime DueAt { get; set; }
+    public DateTime CompletedAt { get; set; }
+    public decimal? Amount { get; set; }
+    public string Currency { get; set; } = "VND";
+    public int? OdometerKm { get; set; }
+}
+
+public sealed class ReminderItem
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Title { get; set; } = "";
+    public ReminderKind Kind { get; set; }
+    // Local wall-clock time: reminders follow the user's Windows time zone.
+    public DateTime ScheduleStart { get; set; } = DateTime.Today.AddHours(9);
+    public int OccurrenceIndex { get; set; }
+    public RepeatUnit Repeat { get; set; }
+    public int RepeatEvery { get; set; } = 1;
+    public int LeadDays { get; set; } = 3;
+    public bool Enabled { get; set; } = true;
+    public bool Completed { get; set; }
+    public bool Notify { get; set; } = true;
+    public bool Blink { get; set; } = true;
+    public decimal? Amount { get; set; }
+    public string Currency { get; set; } = "VND";
+    public DateTime? TrackingDate { get; set; }
+    public int? CancelBeforeDays { get; set; }
+    public DateTime? FixedCancelAt { get; set; }
+    public int? CurrentKm { get; set; }
+    public int? NextServiceKm { get; set; }
+    public int? ServiceIntervalKm { get; set; }
+    public string Notes { get; set; } = "";
+    public DateTime? SnoozeUntil { get; set; }
+    public string LastNotificationKey { get; set; } = "";
+    public List<ReminderRecord> History { get; set; } = [];
+    [JsonIgnore] public DateTime DueAt => ReminderSchedule.Occurrence(this, OccurrenceIndex);
+    [JsonIgnore] public DateTime? CancelAt => FixedCancelAt ?? (CancelBeforeDays is { } days ? DueAt.AddDays(-days) : null);
+    [JsonIgnore] public bool MileageDue => Kind == ReminderKind.OilChange && CurrentKm.HasValue && NextServiceKm.HasValue && CurrentKm >= NextServiceKm;
+    [JsonIgnore] public string KindLabel => Kind switch
+    {
+        ReminderKind.OilChange => "Oil change", ReminderKind.CreditCard => "Credit card",
+        ReminderKind.Bill => "Bill / waste fee", _ => Kind.ToString()
+    };
+    [JsonIgnore] public string RepeatLabel => Repeat == RepeatUnit.None ? "One time" : $"Every {RepeatEvery} {Repeat switch { RepeatUnit.Daily => "day", RepeatUnit.Weekly => "week", RepeatUnit.Monthly => "month", _ => "year" }}{(RepeatEvery == 1 ? "" : "s")}";
+    [JsonIgnore] public string AmountLabel => Amount is { } amount ? $"{amount.ToString(amount == decimal.Truncate(amount) ? "N0" : "N2", CultureInfo.CurrentCulture)} {Currency}" : "";
+    public ReminderItem Copy() => System.Text.Json.JsonSerializer.Deserialize<ReminderItem>(System.Text.Json.JsonSerializer.Serialize(this))!;
+}
+
+public sealed record CalendarReminder(ReminderItem Item, DateTime At, string Label, bool IsCancellation = false, bool IsCompleted = false);
+
+public enum RenewalStage { None, Scheduled, Reminder, Approaching, Imminent, Due, Overdue }
+
+public static class ReminderSchedule
+{
+    public static RenewalStage CalendarRenewalStage(CalendarReminder entry, DateTime today)
+    {
+        if (entry.Item.Kind != ReminderKind.Subscription || entry.IsCancellation || entry.IsCompleted || !entry.Item.Enabled || entry.Item.Completed)
+            return RenewalStage.None;
+        var days = (entry.At.Date - today.Date).Days;
+        if (days < 0) return RenewalStage.Overdue;
+        if (days == 0) return RenewalStage.Due;
+        var lead = entry.Item.LeadDays;
+        if (days > lead) return RenewalStage.Scheduled;
+        if (days == lead) return RenewalStage.Reminder;
+        if (days == 1 || 3 * days <= lead) return RenewalStage.Imminent;
+        return 3 * days <= 2 * lead ? RenewalStage.Approaching : RenewalStage.Reminder;
+    }
+
+    // Always calculate from the original anchor, so Jan 31 -> Feb 28 -> Mar 31,
+    // and Feb 29 birthdays return to Feb 29 in leap years.
+    public static DateTime Occurrence(ReminderItem item, int index)
+    {
+        var count = (long)Math.Max(0, index) * Math.Clamp(item.RepeatEvery, 1, 999);
+        try
+        {
+            return item.Repeat switch
+            {
+                RepeatUnit.Daily => item.ScheduleStart.AddDays(count),
+                RepeatUnit.Weekly => item.ScheduleStart.AddDays(count * 7),
+                RepeatUnit.Monthly => item.ScheduleStart.AddMonths(checked((int)count)),
+                RepeatUnit.Yearly => item.ScheduleStart.AddYears(checked((int)count)),
+                _ => item.ScheduleStart
+            };
+        }
+        catch (ArgumentOutOfRangeException) { return DateTime.MaxValue; }
+        catch (OverflowException) { return DateTime.MaxValue; }
+    }
+
+    public static bool NeedsAttention(ReminderItem item, DateTime now)
+    {
+        if (!item.Enabled || item.Completed || item.SnoozeUntil > now) return false;
+        return item.MileageDue || now >= item.DueAt.AddDays(-item.LeadDays)
+            || (item.CancelAt is { } cancel && now >= cancel.AddDays(-item.LeadDays));
+    }
+
+    public static string Status(ReminderItem item, DateTime now)
+    {
+        if (item.Completed) return "Completed";
+        if (!item.Enabled) return "Paused";
+        if (item.SnoozeUntil > now) return $"Snoozed until {item.SnoozeUntil:dd MMM, HH:mm}";
+        if (item.MileageDue) return "Service mileage reached";
+        if (item.CancelAt is { } cancel && now >= cancel.AddDays(-item.LeadDays))
+        {
+            if (now >= cancel && (item.DueAt > now || cancel >= item.DueAt))
+                return "Cancellation deadline reached";
+            if (cancel > now && (item.DueAt <= now || cancel < item.DueAt))
+                return item.DueAt <= now ? $"Overdue · cancel by {cancel:dd MMM}" : $"Cancel by {cancel:dd MMM}";
+        }
+        if (item.DueAt < now) return "Overdue";
+        if (item.CancelAt <= now) return "Cancellation deadline reached";
+        if (item.DueAt.Date == now.Date) return $"Today at {item.DueAt:HH:mm}";
+        if (NeedsAttention(item, now)) return "Coming up · reminder active";
+        return $"In {(item.DueAt.Date - now.Date).Days} days";
+    }
+
+    public static string NotificationKey(ReminderItem item, DateTime now)
+    {
+        // An overdue renewal can coexist with an upcoming fixed cancellation. Each transition
+        // needs its own checkpoint even if another deadline already triggered an alert today.
+        var phase = item.MileageDue ? "mileage" : now >= item.DueAt ? "due" : item.CancelAt <= now ? "cancel" : "advance";
+        if (phase == "due" && item.FixedCancelAt is { } cancel && cancel > item.DueAt && now >= cancel.AddDays(-item.LeadDays))
+            phase = now >= cancel ? "due+cancel" : "due+cancel-advance";
+        return $"{item.DueAt:O}|{phase}|{now:yyyy-MM-dd}|{item.SnoozeUntil:O}";
+    }
+
+    // A single persisted key suppresses duplicate notifications across app restarts.
+    // Overdue items repeat at most once per local day; snooze deliberately permits another alert.
+    public static List<ReminderItem> TakeNotifications(IEnumerable<ReminderItem> items, DateTime now)
+    {
+        var result = new List<ReminderItem>();
+        foreach (var item in items.Where(i => i.Notify && NeedsAttention(i, now)))
+        {
+            var key = NotificationKey(item, now);
+            if (item.LastNotificationKey == key) continue;
+            item.LastNotificationKey = key;
+            result.Add(item);
+        }
+        return result;
+    }
+
+    public static void Complete(ReminderItem item, DateTime now)
+    {
+        item.History.Add(new ReminderRecord { DueAt = item.DueAt, CompletedAt = now, Amount = item.Amount, Currency = item.Currency, OdometerKm = item.CurrentKm });
+        item.SnoozeUntil = null;
+        item.LastNotificationKey = "";
+        if (item.Repeat == RepeatUnit.None) item.Completed = true;
+        else item.OccurrenceIndex++;
+    }
+
+    public static IEnumerable<CalendarReminder> InRange(ReminderItem item, DateTime from, DateTime to)
+    {
+        foreach (var done in item.History.Where(h => h.DueAt >= from && h.DueAt < to))
+            yield return new(item, done.DueAt, "Completed · " + item.Title, IsCompleted: true);
+        if (!item.Enabled || item.Completed) yield break;
+        if (item.FixedCancelAt is { } fixedDate && fixedDate >= from && fixedDate < to)
+            yield return new(item, fixedDate, "Cancel by · " + item.Title, true);
+        // Binary search handles reminders anchored years ago without iterating every day.
+        var low = item.OccurrenceIndex;
+        var high = item.Repeat == RepeatUnit.None ? low : Math.Max(low, 4000000);
+        while (low < high)
+        {
+            var middle = low + (high - low) / 2;
+            if (Occurrence(item, middle) < from) low = middle + 1; else high = middle;
+        }
+        var limit = item.CancelBeforeDays is { } days ? to.AddDays(days) : to;
+        for (var index = low; ; index++)
+        {
+            var at = Occurrence(item, index);
+            if (at >= limit || at == DateTime.MaxValue) yield break;
+            if (at >= from && at < to) yield return new(item, at, item.Title);
+            if (item.CancelBeforeDays is { } offset)
+            {
+                var cancel = at.AddDays(-offset);
+                if (cancel >= from && cancel < to) yield return new(item, cancel, "Cancel before · " + item.Title, true);
+            }
+            if (item.Repeat == RepeatUnit.None) yield break;
+        }
+    }
+
+    public static void Normalize(ReminderItem item)
+    {
+        item.RepeatEvery = Math.Clamp(item.RepeatEvery, 1, 999);
+        item.OccurrenceIndex = Math.Clamp(item.OccurrenceIndex, 0, 4000000);
+        item.LeadDays = Math.Clamp(item.LeadDays, 0, 365);
+        item.CancelBeforeDays = item.CancelBeforeDays is { } days ? Math.Clamp(days, 0, 365) : null;
+        if (item.ScheduleStart.Year < 1900) item.ScheduleStart = DateTime.Today.AddHours(9);
+        item.History ??= [];
+        item.Title ??= "Untitled reminder";
+        item.Currency ??= "VND";
+        item.Notes ??= "";
+    }
+}

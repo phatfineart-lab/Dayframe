@@ -1,0 +1,260 @@
+using System.Text.Json.Serialization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace Dayframe;
+
+/// <summary>How urgent a task is. Drives its colour on the calendar while the widget is set to
+/// colour tasks by priority; otherwise it shows only in the task's own editor and tooltip.</summary>
+public enum TaskPriority { None, Low, Medium, High }
+
+public sealed class ChecklistTask
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Title { get; set; } = "";
+    public int Target { get; set; } = 1;
+    public int Count { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TaskTimeRange? Schedule { get; set; }
+    public DateTime ProgressDate { get; set; } = DateTime.Today;
+    public TaskPriority Priority { get; set; }
+    /// <summary>The colour the user gave this task, as #RRGGBB, or null to leave the chip to the
+    /// priority option or to the colour the task gets from its own id. Written only when set, so a
+    /// library made before colours existed stays byte-identical once loaded and saved.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Color { get; set; }
+
+    [JsonIgnore] public bool Complete => Count >= Target;
+    [JsonIgnore] public string PriorityLabel => Priority switch
+    {
+        TaskPriority.High => "High priority", TaskPriority.Medium => "Medium priority",
+        TaskPriority.Low => "Low priority", _ => "No priority"
+    };
+    [JsonIgnore] public bool CanIncrement => !Complete;
+    [JsonIgnore] public Visibility IncrementVisibility => Target > 1 ? Visibility.Visible : Visibility.Collapsed;
+    [JsonIgnore] public string ProgressLabel => $"{Count}/{Target}";
+
+    public void Normalize(DateTime? day)
+    {
+        Target = Math.Clamp(Target, 1, 999);
+        if (!Enum.IsDefined(Priority)) Priority = TaskPriority.None;
+        // Anything unrecognised drops back to no colour rather than throwing on the way in.
+        Color = TaskPalette.Clean(Color);
+        if (string.IsNullOrEmpty(Id)) Id = Guid.NewGuid().ToString("N");
+        if (Schedule is { } range && range.End <= range.Start) Schedule = null;
+        Count = Math.Clamp(Count, 0, Target);
+        if (day is { } today)
+        {
+            if (ProgressDate.Date != today.Date) Count = 0;
+            ProgressDate = today.Date;
+        }
+    }
+}
+
+public partial class MainWindow
+{
+    private bool IsOneTimeList => _currentTab == "Tasks";
+    private List<ChecklistTask> CurrentTasks => IsOneTimeList ? _state.OneTimeTasks : _state.DailyTasks;
+    private DateTime? TaskResetDay => IsOneTimeList ? null : DateTime.Today;
+    private ChecklistTask? _editingDaily;
+    private DateTime _dailyViewDate;
+    private bool _syncingPreferences;
+    private sealed record IntervalChoice(int Seconds, string Label);
+
+    private void SyncPreferences()
+    {
+        _syncingPreferences = true;
+        try
+        {
+            IntervalBox.SelectedValue = _state.IntervalSeconds;
+            TopmostBox.IsChecked = _state.AlwaysOnTop;
+            FillBox.IsChecked = _state.FillPhotos;
+            MotionBox.IsChecked = !_state.ReduceMotion;
+            ((System.Windows.Controls.RadioButton)AccentChoices.Children[_state.AccentIndex]).IsChecked = true;
+            (_state.Comfortable ? ComfortableDensity : CompactDensity).IsChecked = true;
+            ApplyAppearance();
+            GlassSlider.Value = Math.Clamp(_state.CalendarTransparency, 0, 85);
+            PriorityColourBox.IsChecked = _state.TaskColorByPriority;
+        }
+        finally { _syncingPreferences = false; }
+    }
+
+    private void IntervalBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingPreferences || IntervalBox.SelectedItem is not IntervalChoice choice) return;
+        _state.IntervalSeconds = choice.Seconds;
+        ApplySettings();
+        Save();
+    }
+
+    private void TopmostBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncingPreferences) return;
+        _state.AlwaysOnTop = TopmostBox.IsChecked == true;
+        ApplySettings();
+        Save();
+    }
+
+    private void PriorityColourBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncingPreferences) return;
+        _state.TaskColorByPriority = PriorityColourBox.IsChecked == true;
+        TaskPlanner.ColourByPriority = _state.TaskColorByPriority;
+        Save();
+    }
+
+    private void FillBox_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncingPreferences) return;
+        _state.FillPhotos = FillBox.IsChecked == true;
+        _shownPhoto = null;
+        ApplySettings();
+        Save();
+    }
+
+    private void RefreshDaily()
+    {
+        _dailyViewDate = DateTime.Today;
+        var tasks = CurrentTasks;
+        foreach (var task in tasks) task.Normalize(TaskResetDay);
+        DailyList.ItemsSource = tasks;
+        DailyList.Items.Refresh();
+        TaskPageTitle.Text = IsOneTimeList ? "Tasks" : "Daily tasks";
+        RefreshTaskView();
+        GoalEditor.Visibility = IsOneTimeList ? Visibility.Collapsed : Visibility.Visible;
+        // The picker takes the slot the daily goal uses, so neither list makes the form taller.
+        PriorityEditor.Visibility = IsOneTimeList ? Visibility.Visible : Visibility.Collapsed;
+        var count = $"{tasks.Count(t => t.Complete)} of {tasks.Count} done";
+        DailySummary.Text = tasks.Count == 0
+            ? (IsOneTimeList ? "Add a one-time task." : "Add your first daily task.")
+            : (IsOneTimeList ? count : $"{_dailyViewDate:ddd, MMM d}  ·  {count}");
+    }
+
+    private void DailyInput_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        e.Handled = true;
+        DailyAdd_Click(sender, e);
+    }
+
+    private void OpenDailyForm(ChecklistTask? task, TaskTimeRange? suggested = null)
+    {
+        _editingDaily = task;
+        EditorDelete.Visibility = task != null && IsOneTimeList ? Visibility.Visible : Visibility.Collapsed;
+        SetScheduleEditor(task?.Schedule ?? suggested);
+        TaskViewToggle.IsEnabled = false;
+        TaskPlanner.IsEnabled = false;
+        DailyName.Text = task?.Title ?? "";
+        DailyTarget.Text = (task?.Target ?? 1).ToString();
+        TaskPriorityBox.SelectedItem = task?.Priority ?? TaskPriority.None;
+        SetDraftColour(task?.Color);
+        DailyAdd.Content = task == null ? "Add task" : "Save";
+        DailyError.Visibility = Visibility.Collapsed;
+        DailyNew.IsEnabled = false;
+        DailyForm.Visibility = Visibility.Visible;
+        DailyName.Focus();
+        DailyName.SelectAll();
+    }
+
+    private void CloseDailyForm()
+    {
+        TaskColourPopup.IsOpen = false;
+        _editingDaily = null;
+        DailyForm.Visibility = Visibility.Collapsed;
+        DailyNew.IsEnabled = true;
+        TaskViewToggle.IsEnabled = true;
+        TaskPlanner.IsEnabled = true;
+        DailyNew.Focus();
+    }
+
+    private void DailyNew_Click(object sender, RoutedEventArgs e)
+    {
+        var day = DateTime.Today;
+        if (IsOneTimeList && _state.TaskCalendarMode)
+        {
+            if (day < TaskPlanner.FirstDay || day >= TaskPlanner.FirstDay.AddDays(4)) day = TaskPlanner.FirstDay;
+            OpenDailyForm(null, DefaultRange(day));
+        }
+        else OpenDailyForm(null);
+    }
+    private void DailyCancel_Click(object sender, RoutedEventArgs e) => CloseDailyForm();
+    private void DailyEdit_Click(object sender, RoutedEventArgs e) =>
+        OpenDailyForm((ChecklistTask)((FrameworkElement)sender).DataContext);
+
+    private void DailyAdd_Click(object sender, RoutedEventArgs e)
+    {
+        var title = DailyName.Text.Trim();
+        if (title.Length == 0 || !int.TryParse(DailyTarget.Text, out var goal) || goal is < 1 or > 999)
+        {
+            DailyError.Visibility = Visibility.Visible;
+            DailyError.Text = title.Length == 0 ? "Enter a task name." : "Enter a daily goal from 1 to 999.";
+            (title.Length == 0 ? DailyName : DailyTarget).Focus();
+            return;
+        }
+        if (!ReadTaskSchedule(out var schedule)) return;
+        var task = _editingDaily ?? new ChecklistTask();
+        var before = (task.Schedule, task.Title, task.Target, task.Priority, task.Color, task.Count, task.ProgressDate);
+        task.Schedule = schedule;
+        task.Title = title;
+        task.Target = goal;
+        if (IsOneTimeList)
+        {
+            task.Priority = TaskPriorityBox.SelectedItem is TaskPriority level ? level : TaskPriority.None;
+            task.Color = _draftTaskColour;
+        }
+        task.Normalize(TaskResetDay);
+        if (_editingDaily == null) CurrentTasks.Add(task);
+        if (!Save())
+        {
+            if (_editingDaily == null) CurrentTasks.Remove(task);
+            else (task.Schedule, task.Title, task.Target, task.Priority, task.Color, task.Count, task.ProgressDate) = before;
+            DailyError.Text = "Could not save. Try again.";
+            DailyError.Visibility = Visibility.Visible;
+            return;
+        }
+        RefreshDaily();
+        CloseDailyForm();
+    }
+
+    private void DailyIncrement_Click(object sender, RoutedEventArgs e)
+    {
+        var task = (ChecklistTask)((FrameworkElement)sender).DataContext;
+        task.Normalize(TaskResetDay);
+        var count = task.Count;
+        task.Count = Math.Min(count + 1, task.Target);
+        if (!Save()) task.Count = count;
+        RefreshDaily();
+    }
+
+    private void DailyCheck_Click(object sender, RoutedEventArgs e)
+    {
+        var task = (ChecklistTask)((FrameworkElement)sender).DataContext;
+        task.Normalize(TaskResetDay);
+        var count = task.Count;
+        task.Count = task.Complete ? 0 : task.Target;
+        if (!Save()) task.Count = count;
+        RefreshDaily();
+    }
+
+    private void EditorDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (_editingDaily != null) DeleteTask(_editingDaily);
+    }
+
+    private void DailyDelete_Click(object sender, RoutedEventArgs e) =>
+        DeleteTask((ChecklistTask)((FrameworkElement)sender).DataContext);
+
+    private void DeleteTask(ChecklistTask task)
+    {
+        var tasks = CurrentTasks;
+        var index = tasks.IndexOf(task);
+        if (index < 0) return;
+        if (MessageBox.Show(this, $"Remove ‘{task.Title}’ from this list?", "Remove task",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        tasks.RemoveAt(index);
+        if (!Save()) tasks.Insert(index, task);
+        else if (task == _editingDaily) CloseDailyForm();
+        RefreshDaily();
+    }
+}
