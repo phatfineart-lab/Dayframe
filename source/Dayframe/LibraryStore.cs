@@ -133,7 +133,7 @@ public sealed class LibraryStore
 
     private string PreviousPath => Path.Combine(Root, "library.previous.json");
 
-    private AppState ReadState(string path)
+    private AppState ReadState(string path, bool deferDailyRollover)
     {
         using var stream = File.OpenRead(path);
         using var document = JsonDocument.Parse(stream);
@@ -146,7 +146,7 @@ public sealed class LibraryStore
             if (root.TryGetProperty(collection, out var items) && (items.ValueKind != JsonValueKind.Array ||
                 items.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.Object)))
                 throw new InvalidDataException($"Damaged {collection} collection.");
-        var state = root.Deserialize<AppState>(ReadOptions) ?? throw new InvalidDataException("Empty library.");
+        var state = Deserialize(root);
         if (state.DailyTasks.Concat(state.OneTimeTasks).Any(t => string.IsNullOrWhiteSpace(t.Title)) ||
             state.Slides.Any(s => s.Kind == SlideKind.Photo ? string.IsNullOrWhiteSpace(s.FileName) : s.Text == null) ||
             state.MusicTracks.Any(t => string.IsNullOrWhiteSpace(t.Path)))
@@ -154,12 +154,13 @@ public sealed class LibraryStore
         if (path == StatePath)
             _legacyPrimary = !root.TryGetProperty("OneTimeTasks", out _) && !root.TryGetProperty("Reminders", out _)
                 && !root.TryGetProperty("DailyTasks", out _);
-        DailyResetOnLoad = state.DailyTasks.Any(t => t.ProgressDate.Date != DateTime.Today);
-        Normalize(state);
+        var today = DateTime.Today;
+        DailyResetOnLoad = state.DailyTasks.Any(t => t.Habit == null || t.ProgressDate.Date != today);
+        Normalize(state, deferDailyRollover ? null : today);
         return state;
     }
 
-    public AppState Load(Func<string, bool>? confirmRecovery = null)
+    public AppState Load(Func<string, bool>? confirmRecovery = null, bool deferDailyRollover = false)
     {
         AppState? state = null;
         DailyResetOnLoad = false;
@@ -167,7 +168,7 @@ public sealed class LibraryStore
         bool primaryExists = File.Exists(StatePath);
         if (primaryExists)
         {
-            try { state = ReadState(StatePath); }
+            try { state = ReadState(StatePath, deferDailyRollover); }
             catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException)
             {
                 // A malformed primary must never displace a valid daily or rolling backup.
@@ -183,7 +184,7 @@ public sealed class LibraryStore
             {
                 if (_legacyPrimary && File.GetLastWriteTimeUtc(path) <= File.GetLastWriteTimeUtc(StatePath)) continue;
                 AppState candidate;
-                try { candidate = ReadState(path); }
+                try { candidate = ReadState(path, deferDailyRollover); }
                 catch (Exception ex) when (ex is JsonException or IOException or InvalidDataException or UnauthorizedAccessException or FormatException)
                 { continue; }
                 if (_legacyPrimary && candidate.DailyTasks.Count + candidate.OneTimeTasks.Count + candidate.Reminders.Count == 0) continue;
@@ -209,13 +210,34 @@ public sealed class LibraryStore
         return state;
     }
 
-    private static void Normalize(AppState state)
+    private static AppState Deserialize(JsonElement root)
+    {
+        var state = root.Deserialize<AppState>(ReadOptions) ?? throw new InvalidDataException("Empty library.");
+        if (root.TryGetProperty("DailyTasks", out var tasks))
+        {
+            if (tasks.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Damaged Daily collection.");
+            int i = 0;
+            foreach (var entry in tasks.EnumerateArray())
+            {
+                var task = state.DailyTasks[i++] ?? throw new InvalidDataException("Missing daily task.");
+                // The constructor default is for a new task, not proof of progress in an old file.
+                if (!entry.TryGetProperty("ProgressDate", out _)) task.ProgressDate = default;
+                if (task.Habit is { } h && (h.Start == default || h.Days == null ||
+                    h.Days.Any(p => p.Key == default || p.Value.Target is < 1 or > 999 ||
+                        p.Value.Count < 0 || p.Value.Count > p.Value.Target)))
+                    throw new InvalidDataException("Damaged habit history.");
+            }
+        }
+        return state;
+    }
+
+    private static void Normalize(AppState state, DateTime? day)
     {
         if (state.AccentIndex is < 0 or > 4) state.AccentIndex = 0;
         state.StartPage = TodayBuilder.NormalizeStartPage(state.StartPage);
         state.GlobalQuickAddShortcut = GlobalHotkeyShortcut.Normalize(state.GlobalQuickAddShortcut);
         state.DailyTasks = (state.DailyTasks ?? []).Where(task => task != null && !string.IsNullOrWhiteSpace(task.Title)).ToList();
-        foreach (var task in state.DailyTasks) task.Normalize(DateTime.Today);
+        foreach (var task in state.DailyTasks) task.Normalize(day);
         state.OneTimeTasks = (state.OneTimeTasks ?? []).Where(task => task != null && !string.IsNullOrWhiteSpace(task.Title)).ToList();
         foreach (var task in state.OneTimeTasks) task.Normalize(null);
         state.Reminders ??= [];
@@ -362,14 +384,15 @@ public sealed class LibraryStore
     }
 
     /// <summary>Reads a backup and copies its photos into the library. Existing photo files are never overwritten.</summary>
-    public AppState ImportBackup(string zipPath)
+    public AppState ImportBackup(string zipPath, DateTime? referenceDay = null)
     {
         using var zip = ZipFile.OpenRead(zipPath);
         var entry = zip.GetEntry("library.json") ?? throw new InvalidDataException("This file is not a Dayframe backup.");
         AppState state;
-        using (var reader = new StreamReader(entry.Open()))
-            state = JsonSerializer.Deserialize<AppState>(reader.ReadToEnd(), ReadOptions) ?? throw new InvalidDataException("The backup settings are empty.");
-        Normalize(state);
+        using (var stream = entry.Open())
+        using (var document = JsonDocument.Parse(stream))
+            state = Deserialize(document.RootElement);
+        Normalize(state, referenceDay ?? DateTime.Today);
         foreach (var photo in zip.Entries.Where(e => e.FullName.StartsWith("Photos/", StringComparison.OrdinalIgnoreCase) && e.Name.Length > 0))
         {
             var target = Path.Combine(PhotosDirectory, Path.GetFileName(photo.Name));
