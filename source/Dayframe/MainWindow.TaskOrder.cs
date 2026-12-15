@@ -89,12 +89,20 @@ public partial class MainWindow
         if (from < 0 || slot > tasks.Count) return;
         var to = slot > from ? slot - 1 : slot;
         if (to == from) return;
-        tasks.RemoveAt(from);
-        tasks.Insert(to, task);
-        if (!Save())
+        void Move()
         {
-            tasks.RemoveAt(to);
-            tasks.Insert(from, task);
+            tasks.RemoveAt(from);
+            tasks.Insert(to, task);
+        }
+        if (!IsOneTimeList) HabitTracker.TryChange(tasks, DailyClock(), Move, Save);
+        else
+        {
+            Move();
+            if (!Save())
+            {
+                tasks.RemoveAt(to);
+                tasks.Insert(from, task);
+            }
         }
         RefreshDaily();
     }

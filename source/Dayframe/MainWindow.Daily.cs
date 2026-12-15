@@ -54,7 +54,7 @@ public partial class MainWindow
 {
     private bool IsOneTimeList => _currentTab == "Tasks";
     private List<ChecklistTask> CurrentTasks => IsOneTimeList ? _state.OneTimeTasks : _state.DailyTasks;
-    private DateTime? TaskResetDay => IsOneTimeList ? null : DateTime.Today;
+    internal Func<DateTime> DailyClock { get; set; } = () => DateTime.Now;
     private ChecklistTask? _editingDaily;
     private DateTime _dailyViewDate;
     private bool _syncingPreferences;
@@ -113,15 +113,47 @@ public partial class MainWindow
         Save();
     }
 
+    private void InitializeHabits()
+    {
+        ChecklistSwitch.Checked += (_, _) => UpdateDailyMode();
+        HabitsSwitch.Checked += (_, _) =>
+        {
+            _dragGrip?.CancelDrag();
+            HabitPanel.Show(_state.DailyTasks, DateOnly.FromDateTime(DailyClock()), reset: true);
+            UpdateDailyMode();
+        };
+        HabitPeriodButton.Click += (_, _) => HabitPanel.TogglePeriod();
+        HabitPanel.ModeChanged += UpdateDailyMode;
+        HabitPanel.CheckIn += () => { ChecklistSwitch.IsChecked = true; ChecklistSwitch.Focus(); };
+        HabitPanel.AddTask += () => { ChecklistSwitch.IsChecked = true; OpenDailyForm(null); };
+    }
+
+    private void UpdateDailyMode()
+    {
+        bool habits = !IsOneTimeList && HabitsSwitch.IsChecked == true;
+        bool detail = habits && HabitPanel.IsDetail;
+        DailyHeader.Visibility = detail ? Visibility.Collapsed : Visibility.Visible;
+        DailyHeader.Margin = new Thickness(0, 0, 0, habits ? 7 : 0);
+        DailySwitch.Visibility = IsOneTimeList ? Visibility.Collapsed : Visibility.Visible;
+        TaskPageTitle.Visibility = IsOneTimeList ? Visibility.Visible : Visibility.Collapsed;
+        HabitPanel.Visibility = habits ? Visibility.Visible : Visibility.Collapsed;
+        HabitPeriodButton.Visibility = habits && _state.DailyTasks.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HabitPeriodButton.Content = HabitPanel.IsMonth ? "Last 7 days   ›" : "Month   ›";
+        DailyNew.Visibility = habits ? Visibility.Collapsed : Visibility.Visible;
+        if (!IsOneTimeList) TaskListBody.Visibility = DailySummary.Visibility = habits ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     private void RefreshDaily()
     {
-        _dailyViewDate = DateTime.Today;
+        _dailyViewDate = DailyClock().Date;
         var tasks = CurrentTasks;
-        foreach (var task in tasks) task.Normalize(TaskResetDay);
         DailyList.ItemsSource = tasks;
         DailyList.Items.Refresh();
         TaskPageTitle.Text = IsOneTimeList ? "Tasks" : "Daily tasks";
         RefreshTaskView();
+        if (!IsOneTimeList && HabitsSwitch.IsChecked == true)
+            HabitPanel.Show(tasks, DateOnly.FromDateTime(_dailyViewDate));
+        UpdateDailyMode();
         GoalEditor.Visibility = IsOneTimeList ? Visibility.Collapsed : Visibility.Visible;
         // The picker takes the slot the daily goal uses, so neither list makes the form taller.
         PriorityEditor.Visibility = IsOneTimeList ? Visibility.Visible : Visibility.Collapsed;
@@ -153,6 +185,7 @@ public partial class MainWindow
         DailyAdd.Content = task == null ? "Add task" : "Save";
         DailyError.Visibility = Visibility.Collapsed;
         DailyNew.IsEnabled = false;
+        DailySwitch.IsEnabled = false;
         DailyForm.Visibility = Visibility.Visible;
         DailyName.Focus();
         DailyName.SelectAll();
@@ -164,6 +197,7 @@ public partial class MainWindow
         _editingDaily = null;
         DailyForm.Visibility = Visibility.Collapsed;
         DailyNew.IsEnabled = true;
+        DailySwitch.IsEnabled = true;
         TaskViewToggle.IsEnabled = true;
         TaskPlanner.IsEnabled = true;
         DailyNew.Focus();
@@ -194,17 +228,36 @@ public partial class MainWindow
             return;
         }
         if (!ReadTaskSchedule(out var schedule)) return;
+        if (!IsOneTimeList)
+        {
+            bool saved;
+            if (_editingDaily is { } daily)
+            {
+                saved = HabitTracker.TryChange(_state.DailyTasks, DailyClock(), () =>
+                {
+                    daily.Title = title;
+                    daily.Target = goal;
+                    daily.Count = Math.Min(daily.Count, goal);
+                }, SaveQuiet);
+                if (saved) RefreshDaily();
+            }
+            else saved = TryAddDailyTask(title, goal, out _, out _);
+            if (saved) CloseDailyForm();
+            else
+            {
+                DailyError.Text = "Could not save. Try again.";
+                DailyError.Visibility = Visibility.Visible;
+            }
+            return;
+        }
         var task = _editingDaily ?? new ChecklistTask();
         var before = (task.Schedule, task.Title, task.Target, task.Priority, task.Color, task.Count, task.ProgressDate);
         task.Schedule = schedule;
         task.Title = title;
         task.Target = goal;
-        if (IsOneTimeList)
-        {
-            task.Priority = TaskPriorityBox.SelectedItem is TaskPriority level ? level : TaskPriority.None;
-            task.Color = _draftTaskColour;
-        }
-        task.Normalize(TaskResetDay);
+        task.Priority = TaskPriorityBox.SelectedItem is TaskPriority level ? level : TaskPriority.None;
+        task.Color = _draftTaskColour;
+        task.Normalize(null);
         if (_editingDaily == null) CurrentTasks.Add(task);
         if (!Save())
         {
@@ -221,7 +274,8 @@ public partial class MainWindow
     private void DailyIncrement_Click(object sender, RoutedEventArgs e)
     {
         var task = (ChecklistTask)((FrameworkElement)sender).DataContext;
-        task.Normalize(TaskResetDay);
+        if (!IsOneTimeList) { IncrementDailyById(task.Id); return; }
+        task.Normalize(null);
         var count = task.Count;
         task.Count = Math.Min(count + 1, task.Target);
         if (!Save()) task.Count = count;
@@ -231,7 +285,8 @@ public partial class MainWindow
     private void DailyCheck_Click(object sender, RoutedEventArgs e)
     {
         var task = (ChecklistTask)((FrameworkElement)sender).DataContext;
-        task.Normalize(TaskResetDay);
+        if (!IsOneTimeList) { ToggleDailyById(task.Id); return; }
+        task.Normalize(null);
         var count = task.Count;
         task.Count = task.Complete ? 0 : task.Target;
         if (!Save()) task.Count = count;
@@ -251,8 +306,16 @@ public partial class MainWindow
         var tasks = CurrentTasks;
         var index = tasks.IndexOf(task);
         if (index < 0) return;
-        if (MessageBox.Show(this, $"Remove ‘{task.Title}’ from this list?", "Remove task",
+        var warning = IsOneTimeList ? "" : "\nThis will also delete this task’s entire habit history.";
+        if (MessageBox.Show(this, $"Remove ‘{task.Title}’ from this list?{warning}", "Remove task",
                 MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (!IsOneTimeList)
+        {
+            if (HabitTracker.TryChange(tasks, DailyClock(), () => tasks.Remove(task), Save) && task == _editingDaily)
+                CloseDailyForm();
+            RefreshDaily();
+            return;
+        }
         tasks.RemoveAt(index);
         if (!Save()) tasks.Insert(index, task);
         else if (task == _editingDaily) CloseDailyForm();

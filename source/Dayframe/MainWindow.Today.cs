@@ -22,7 +22,6 @@ public partial class MainWindow
         ? new SimulatedGlobalHotkeyService()
         : new Win32GlobalHotkeyService();
     private QuickAddWindow? _quickAdd;
-    private DateTime _todayViewDate = DateTime.Today;
     private string _todayFingerprint = "";
     private bool _recordingShortcut;
     private string _hotkeyError = "";
@@ -75,24 +74,16 @@ public partial class MainWindow
         if (e.Mode != PowerModes.Resume) return;
         Dispatcher.BeginInvoke(() =>
         {
-            NormalizeDailyForToday(persistIfChanged: true);
-            if (_currentTab == "Daily") RefreshDaily();
-            if (_currentTab == "Today") RefreshToday(force: true);
             TickReminders();
+            if (_currentTab == "Today") RefreshToday(force: true);
         });
     }
 
-    internal bool NormalizeDailyForToday(bool persistIfChanged)
+    private bool NormalizeDailyForToday()
     {
-        var today = DateTime.Today;
-        var rolledOver = _state.DailyTasks.Any(t => t.ProgressDate.Date != today);
-        if (rolledOver)
-        {
-            foreach (var task in _state.DailyTasks) task.Normalize(today);
-            if (persistIfChanged) Save();
-        }
-        _todayViewDate = today;
-        return rolledOver;
+        var today = DailyClock().Date;
+        return _state.DailyTasks.Any(t => t.Habit == null || t.ProgressDate.Date != today)
+            && HabitTracker.TryChange(_state.DailyTasks, today, () => { }, Save);
     }
 
     private void SyncTodayAndQuickAddPreferences()
@@ -321,20 +312,16 @@ public partial class MainWindow
         if (clean.Length == 0) { error = "Enter a daily task name."; return false; }
         if (target is < 1 or > 999) { error = "Enter a daily goal from 1 to 999."; return false; }
 
-        var today = DateTime.Today;
-        foreach (var existing in _state.DailyTasks) existing.Normalize(today);
+        var today = DailyClock().Date;
         var task = new ChecklistTask { Title = clean, Target = target, ProgressDate = today };
         task.Normalize(today);
-        _state.DailyTasks.Add(task);
-        if (!SaveQuiet())
+        if (!HabitTracker.TryChange(_state.DailyTasks, today, () => _state.DailyTasks.Add(task), SaveQuiet))
         {
-            _state.DailyTasks.Remove(task);
             error = "Could not save changes. Your draft was kept — please try again.";
             return false;
         }
         created = task;
         error = "";
-        _todayViewDate = today;
         if (_currentTab == "Daily") RefreshDaily();
         RefreshToday(force: true);
         return true;
@@ -377,43 +364,20 @@ public partial class MainWindow
         return true;
     }
 
-    internal bool ToggleDailyById(string taskId)
-    {
-        var today = DateTime.Today;
-        var task = _state.DailyTasks.FirstOrDefault(t => t.Id == taskId);
-        if (task == null) return false;
-        var snapshots = _state.DailyTasks.Select(t => (t, t.Count, t.ProgressDate)).ToList();
-        foreach (var item in _state.DailyTasks) item.Normalize(today);
-        task.Count = task.Complete ? 0 : task.Target;
-        if (!Save())
-        {
-            foreach (var (t, c, d) in snapshots) { t.Count = c; t.ProgressDate = d; }
-            return false;
-        }
-        _todayViewDate = today;
-        if (_currentTab == "Daily") RefreshDaily();
-        RefreshToday(force: true);
-        return true;
-    }
+    internal bool ToggleDailyById(string taskId) => CheckInDaily(taskId, increment: false);
+    internal bool IncrementDailyById(string taskId) => CheckInDaily(taskId, increment: true);
 
-    internal bool IncrementDailyById(string taskId)
+    private bool CheckInDaily(string taskId, bool increment)
     {
-        var today = DateTime.Today;
         var task = _state.DailyTasks.FirstOrDefault(t => t.Id == taskId);
         if (task == null) return false;
-        var snapshots = _state.DailyTasks.Select(t => (t, t.Count, t.ProgressDate)).ToList();
-        foreach (var item in _state.DailyTasks) item.Normalize(today);
-        if (task.Complete) return true;
-        task.Count = Math.Min(task.Count + 1, task.Target);
-        if (!Save())
+        var saved = HabitTracker.TryChange(_state.DailyTasks, DailyClock(), () =>
         {
-            foreach (var (t, c, d) in snapshots) { t.Count = c; t.ProgressDate = d; }
-            return false;
-        }
-        _todayViewDate = today;
+            task.Count = increment ? Math.Min(task.Count + 1, task.Target) : task.Complete ? 0 : task.Target;
+        }, Save);
         if (_currentTab == "Daily") RefreshDaily();
         RefreshToday(force: true);
-        return true;
+        return saved;
     }
 
     internal void OpenTaskById(string taskId)
@@ -445,7 +409,7 @@ public partial class MainWindow
     internal void RefreshToday(bool force = false, DateTime? nowOverride = null)
     {
         if (TodayPage == null) return;
-        var now = nowOverride ?? DateTime.Now;
+        var now = nowOverride ?? DailyClock();
         var compact = ActualHeight <= 480 || Height <= 480;
         var maxTasks = compact ? 2 : 4;
         var maxDaily = compact ? 2 : 4;

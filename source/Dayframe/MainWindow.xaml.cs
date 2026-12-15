@@ -52,7 +52,7 @@ public partial class MainWindow : Window
         ShowInTaskbar = true;
 #endif
         _state = _store.Load(message => MessageBox.Show(message, "Recover Dayframe library",
-            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
+            MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes, deferDailyRollover: true);
         _topmostGuard = new TopmostGuard(this, () => _state.AlwaysOnTop);
         _pomodoro.Clock.DeadlineArmed += SyncFocusTick;
         _timers.CollectionChanged += (_, change) =>
@@ -111,7 +111,6 @@ public partial class MainWindow : Window
         if (_currentTab == "Image") DisplayCurrent();
         UpdateFocusClocks();
         SyncFocusTick();
-        if (_state.DailyTasks.Count > 0 && _store.DailyResetOnLoad) Save();
         if (_store.RecoveredPhotoCount > 0)
         {
             Save();
@@ -921,7 +920,8 @@ public partial class MainWindow : Window
     /// <summary>Adds the backup's slides, timers and presets that are not already present, and applies its settings.</summary>
     public int RestoreBackup(string zipPath)
     {
-        var restored = _store.ImportBackup(zipPath);
+        var today = DailyClock().Date;
+        var restored = _store.ImportBackup(zipPath, today);
         var added = 0;
         if (restored.PhotoAlbums != null)
             _state.PhotoAlbums = (_state.PhotoAlbums ?? []).Union(restored.PhotoAlbums, Gallery.Names).ToList();
@@ -970,15 +970,11 @@ public partial class MainWindow : Window
         _queue.SetTracks(_state.MusicTracks.Select(t => t.Id));
         MusicVolume.Value = _state.MusicVolume;
         RefreshMusic();
-        foreach (var task in restored.DailyTasks.Where(task => _state.DailyTasks.All(item => item.Id != task.Id)))
-            _state.DailyTasks.Add(task);
         foreach (var task in restored.OneTimeTasks.Where(task => _state.OneTimeTasks.All(item => item.Id != task.Id)))
             _state.OneTimeTasks.Add(task);
-        if (_currentTab is "Daily" or "Tasks") RefreshDaily();
         SyncPreferences();
         SyncGlobalHotkey();
         _todayFingerprint = "";
-        if (_currentTab == "Today") RefreshToday(force: true);
         UpdateCalendarGlass();
         _state.FocusMinutes = restored.FocusMinutes;
         _state.ShortRestMinutes = restored.ShortRestMinutes;
@@ -995,7 +991,11 @@ public partial class MainWindow : Window
             _state.StartWithWindows = true;
             LoadStartupSetting();
         }
-        if (!LibraryChanged()) throw new IOException("Changes are in memory only. Retry saving from the tray menu.");
+        var saved = HabitTracker.TryChange(_state.DailyTasks, today,
+            () => HabitTracker.Merge(_state.DailyTasks, restored.DailyTasks), () => LibraryChanged());
+        if (_currentTab is "Daily" or "Tasks") RefreshDaily();
+        if (_currentTab == "Today") RefreshToday(force: true);
+        if (!saved) throw new IOException("Daily changes were rolled back. Retry restoring the backup.");
         _reminderWorkspace?.Refresh();
         TickReminders();
         return added;
