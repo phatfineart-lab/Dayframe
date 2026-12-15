@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Dayframe · Phase 7 concepts (bản chờ duyệt)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --cream:#252956; --soft:#343C65; --muted:#43517B; --subtle:#4C567E; --gold:#514D91; --err:#8F3155;
+  --danger-bg:rgba(245,213,229,.87); --danger-bd:#B67D98; --accent:#AB58E1; --brown:#8E410C;
+  --iris-sel:linear-gradient(172deg,#FFF9FF 0%,#EDC0FF 44%,#DAB8FC 80%,#FEE7FF 100%);
+  --iris-card:linear-gradient(150deg,rgba(249,249,255,.94) 0%,rgba(231,237,255,.77) 54%,rgba(230,223,250,.78) 100%);
+  --glass-fill:linear-gradient(145deg,rgba(255,255,255,.88) 0%,rgba(220,234,249,.67) 46%,rgba(203,213,243,.57) 100%);
+  --edge:rgba(255,255,255,.82); --row:rgba(255,255,255,.51); --row-bd:rgba(255,255,255,.72); --input:#D9E5F5;
+  --ui:"Segoe UI","Segoe UI Variable","Liberation Sans",Arial,sans-serif;
+  --serif:Georgia,"DejaVu Serif","Liberation Serif",serif;
+  --z:1;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.45 var(--ui);color:#1f2340;background:#eceef6}
+.page{max-width:1480px;margin:0 auto;padding:28px 32px 60px}
+.intro h1{font:600 24px var(--serif);margin:0 0 6px}
+.intro p{margin:4px 0;color:#3b4166;max-width:980px}
+.toolbar{position:sticky;top:0;z-index:50;display:flex;gap:8px;align-items:center;padding:10px 0;background:#eceef6}
+.toolbar button{font:600 12px var(--ui);padding:6px 12px;border-radius:9px;border:1px solid #c5c9e0;background:#fff;color:#2b2f55;cursor:pointer}
+.toolbar button.on{background:#2b2f55;color:#fff;border-color:#2b2f55}
+section.group{margin-top:34px}
+section.group>h2{font:600 19px var(--serif);margin:0 0 4px}
+section.group>p{margin:0 0 16px;color:#3b4166;max-width:980px}
+.figs{display:flex;flex-wrap:wrap;gap:30px 34px;align-items:flex-start}
+figure{margin:0}
+figure>.cap{font:600 12.5px var(--ui);color:#2b2f55;margin:0 0 8px}
+figure>.cap span{font-weight:400;color:#5a6088}
+figure>ol{margin:10px 0 0;padding-left:20px;font-size:12.5px;color:#30365e;max-width:440px}
+figure>ol li{margin:2px 0}
+.frame{zoom:var(--z)}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx{flex:1}
+.muted{color:var(--muted)}
+.pin{position:absolute;z-index:40;width:18px;height:18px;border-radius:50%;background:#e8336f;color:#fff;font:700 10.5px/18px var(--ui);text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(0,0,0,.25)}
+body.clean .pin{display:none}
+
+/* ---------- Main widget window ---------- */
+.win{position:relative;width:420px;height:440px;border-radius:26px;overflow:hidden;background:url(assets/workspace-bg.png) center/cover;color:var(--cream);font-family:var(--ui);box-shadow:0 10px 30px rgba(42,50,92,.22)}
+.win.tall{height:660px}
+.win::after{content:"";position:absolute;inset:1px;border-radius:25px;border:1px solid rgba(255,255,255,.72);pointer-events:none}
+.rail{position:absolute;left:0;top:0;bottom:0;width:72px;padding:4px 0;background:rgba(220,234,249,.21);border-right:1px solid rgba(255,255,255,.55);border-radius:25px 0 0 25px;display:flex;flex-direction:column;align-items:center}
+.rail .sp{flex:1}
+.tab{width:46px;height:46px;margin-bottom:1px;border-radius:12px;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9.8px;color:var(--cream);line-height:1.15}
+.tab .ic{position:relative;height:19px;margin-bottom:1px}
+.tab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{background:var(--iris-sel);border-color:var(--edge);box-shadow:0 0 10px rgba(171,88,225,.33)}
+.tab.alert{color:var(--err)}
+.tab .dot{position:absolute;right:-5px;top:-1px;width:6.5px;height:6.5px;border-radius:50%;background:#FF7878}
+.whead{position:absolute;left:72px;right:0;top:0;height:54px;padding:8px 14px;display:flex;align-items:center;gap:7px}
+.brand{flex:1;display:flex;align-items:center;font:25px var(--serif);color:#22274C;letter-spacing:-.2px}
+.brand svg{width:23px;height:23px;margin:1px 7px 0 0;fill:none;stroke:#22274C;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.gbtn{height:36px;min-width:36px;padding:0 10px;border-radius:14px;background:rgba(220,234,249,.42);border:1px solid rgba(255,255,255,.8);color:#fff;font:700 10px var(--ui);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 9px rgba(104,123,173,.16)}
+.gbtn.sym{font-size:21px;font-weight:400;padding:0}
+.grip{position:absolute;right:2px;bottom:2px;width:20px;height:20px;fill:none;stroke:var(--gold);stroke-width:1.3}
+.content{position:absolute;left:86px;right:14px;top:54px;bottom:12px;display:flex;flex-direction:column}
+
+/* ---------- Controls ---------- */
+.btn{font:500 13px var(--ui);color:var(--cream);background:var(--glass-fill);border:1px solid var(--edge);border-radius:14px;padding:0 13px;height:32px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;box-shadow:0 2px 9px rgba(104,123,173,.13)}
+.btn.gold{background:var(--iris-sel);font-weight:600}
+.btn.sm{height:24px;font-size:11px;padding:0 8px;border-radius:9px}
+.btn.ico{width:36px;padding:0}
+.btn.ico svg{width:17px;height:17px;fill:none;stroke:var(--cream);stroke-width:1.6;stroke-linecap:round}
+.btn.danger{background:var(--danger-bg);border-color:var(--danger-bd);color:var(--err)}
+.toprow{display:flex;align-items:center;gap:6px;height:32px;margin-bottom:8px}
+.seg{flex:none;display:flex;padding:3px;gap:2px;border-radius:12px;background:rgba(255,255,255,.48);border:1px solid var(--edge)}
+.seg span{height:24px;padding:0 10px;border-radius:9px;display:flex;align-items:center;font-size:12px;border:1px solid transparent}
+.seg span.on{background:var(--iris-sel);border-color:#fff;font-weight:700}
+.chips{display:flex;gap:7px;margin-bottom:9px}
+.chip{height:28px;padding:0 11px;border-radius:14px;font-size:12px;font-weight:500;background:var(--glass-fill);border:1px solid var(--edge);display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--iris-sel);font-weight:600}
+.chip.tall{height:32px}
+.badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#FFD7E9;color:#A11046;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.cnt{min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:rgba(81,77,145,.14);color:var(--gold);font-size:10.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.pill{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:6px;font-size:9.8px;font-weight:600;border:1px solid;white-space:nowrap}
+.pill.cancel{background:#FEE8CE;color:#8E410C;border-color:#D69354}
+.pill.renew{background:#EDE6FC;color:#514D91;border-color:#BEB2E6}
+.pill.over{background:#F5D5E5;color:#8F3155;border-color:#B67D98}
+.pill.ok{background:#DDF3E6;color:#1E6B45;border-color:#95CDAE}
+.pill.proj{background:#EAF0FB;color:#3B4A78;border-color:#B2C4E6;border-style:dashed}
+.pill.cur{background:rgba(255,255,255,.7);color:var(--gold);border-color:rgba(81,77,145,.35)}
+.panel{background:var(--iris-card);border:1px solid var(--edge);border-radius:12px;padding:7px 10px}
+.link{color:var(--gold);font-size:10.5px;font-weight:600;white-space:nowrap}
+.kind{width:17px;height:16px;flex:none;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.k-sub{stroke:#AA4C12}.k-card{stroke:#7733AD}.k-oil{stroke:#225ACA}.k-gift{stroke:#18795C}
+
+/* Reminder tiles */
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 6px}
+.tile{position:relative;min-width:0;height:136px;border-radius:14px;background:var(--iris-card);border:1px solid var(--edge);padding:8px 10px}
+.tile.overdue{border-color:#CD5C5C}
+.tile .kind{width:22px;height:19px;margin:1px 0 4px;display:block}
+.tile .t{font-size:14px;font-weight:600;margin-bottom:1px}
+.tile .l{font-size:12px;line-height:17px}
+.tile .a{font-size:11.5px;line-height:17px}
+.tile .more{position:absolute;right:4px;top:3px;width:26px;height:24px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--glass-fill);border:1px solid var(--edge)}
+.tile .quick{position:absolute;left:8px;right:8px;bottom:7px;height:24px;border-radius:10px;background:var(--iris-sel);border:1px solid var(--edge);font-size:11.5px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.bellmini{display:inline-block;width:11px;height:11px;vertical-align:-1px;margin-right:3px;fill:none;stroke:var(--muted);stroke-width:1.8}
+
+/* Subscription rows */
+.rows .row{display:flex;align-items:center;gap:7px;min-height:33px;padding:2px 6px;margin-bottom:3px;border-radius:8px;background:var(--row);border:1px solid var(--row-bd)}
+.row .tx{flex:1;min-width:0}
+.row .t{font-size:11.5px;font-weight:600}
+.row .s{font-size:10px;color:var(--muted)}
+.row .s.cancel{color:var(--brown);font-weight:600}
+.row .amt{text-align:right;font-size:11.5px;font-weight:600;white-space:nowrap}
+.row .amt small{display:block;font-size:9.3px;font-weight:400;color:var(--muted)}
+.listhead{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:600;margin:2px 2px 4px}
+.totals .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.totals .k{font-size:10.5px;color:var(--muted);font-weight:600}
+.totals .v{font-size:19px;font-weight:600;letter-spacing:-.2px;line-height:22px;font-variant-numeric:tabular-nums}
+.totals .v small{font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:0}
+.stack{display:flex;height:6px;border-radius:3px;overflow:hidden;background:rgba(131,140,181,.27);margin:7px 0 4px}
+.stack i{display:block;height:100%}
+.c1{background:#AB58E1}.c2{background:#8A7BE8}.c3{background:#6E9FE6}.c4{background:#AEB5D3}
+.legend{display:flex;gap:9px;font-size:9.8px;color:var(--soft);white-space:nowrap}
+.legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:3px}
+.due{display:flex;align-items:baseline;gap:5px;border-top:1px solid rgba(255,255,255,.75);margin-top:6px;padding-top:5px;font-size:11.5px}
+.due b{font-size:12.5px}
+.curline{display:flex;align-items:center;gap:7px;font-size:11.5px;margin-top:6px;padding:5px 10px}
+.curline b{font-weight:600}
+.bars .bar{display:grid;grid-template-columns:78px 1fr 64px;align-items:center;gap:6px;height:20px;font-size:10.5px}
+.bars .track{height:8px;border-radius:4px;background:rgba(131,140,181,.2);overflow:hidden}
+.bars .track i{display:block;height:100%;border-radius:4px}
+.bars .num{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.note{display:flex;align-items:center;gap:6px;font-size:10.5px;min-height:22px}
+.note .tx{flex:1;min-width:0}
+.dot8{width:8px;height:8px;border-radius:50%;flex:none}
+
+/* Upcoming rows */
+.urow{display:flex;align-items:center;gap:7px;height:42px;padding:0 6px 0 4px;margin-bottom:3px;border-radius:8px;background:var(--row);border:1px solid var(--row-bd)}
+.urow.hi{background:rgba(255,255,255,.88);border-color:#fff;box-shadow:0 0 0 2px rgba(171,88,225,.45)}
+.dt{width:34px;text-align:center;flex:none;line-height:1}
+.dt b{display:block;font-size:15px}
+.dt span{font-size:8.8px;font-weight:600;color:var(--muted);letter-spacing:.4px}
+.urow .tx{flex:1;min-width:0}
+.urow .l1{display:flex;align-items:baseline;gap:6px}
+.urow .l1 .t{flex:1;min-width:0}
+.urow .l1 .am{font-size:11px;font-weight:600;white-space:nowrap}
+.btn.pen{width:24px;padding:0}
+.btn.pen svg{width:13px;height:13px;fill:none;stroke:var(--cream);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.urow .t{font-size:11.5px;font-weight:600}
+.urow .s{font-size:10px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-top:2px}
+.glabel{font-size:10px;font-weight:700;color:var(--gold);letter-spacing:.4px;margin:3px 2px 3px}
+.sumline{display:flex;align-items:baseline;gap:6px;font-size:11.5px;margin:0 2px 6px}
+
+/* Popover */
+.pop{position:absolute;z-index:30;border-radius:14px;padding:11px 12px;background:linear-gradient(150deg,#FBFBFF 0%,#EEF1FF 60%,#F1EAFC 100%);border:1px solid #fff;box-shadow:0 10px 28px rgba(42,50,92,.32),0 0 0 1px rgba(81,77,145,.18)}
+.pop h4{margin:0 0 2px;font:600 13px var(--ui)}
+.pop .sub{font-size:10.5px;color:var(--muted);margin-bottom:7px}
+.pop .fr{display:grid;grid-template-columns:86px 1fr;align-items:center;gap:6px;margin-bottom:6px;font-size:11px;color:var(--soft)}
+.inp{height:30px;border-radius:10px;background:var(--input);border:1px solid rgba(255,255,255,.67);display:flex;align-items:center;padding:0 9px;font-size:12.5px;color:var(--cream)}
+.inp.focus{background:#F1F0FF;border-color:#4B4C9E}
+.inp.bad{background:#FBEAF1;border:1.5px solid var(--danger-bd)}
+.inp svg{width:15px;height:15px;margin-left:auto;fill:none;stroke:var(--gold);stroke-width:1.5}
+.pop .hint{font-size:10.3px;color:var(--muted);margin:2px 0 9px;line-height:1.35}
+.pop .acts{display:flex;justify-content:flex-end;gap:6px}
+.toast{position:absolute;left:86px;right:14px;bottom:12px;z-index:20;border-radius:12px;padding:7px 10px;font-size:11px;background:rgba(255,255,255,.92);border:1px solid #fff;box-shadow:0 6px 18px rgba(42,50,92,.22);display:flex;gap:7px;align-items:center}
+.ok-ico{width:16px;height:16px;border-radius:50%;background:#2E8B57;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
+
+/* History */
+.hgroup{margin-bottom:7px}
+.hhead{display:flex;align-items:baseline;justify-content:space-between;font-size:11.5px;font-weight:700;margin:0 2px 4px}
+.hhead span{font-size:10.5px;font-weight:600;color:var(--gold)}
+.hrow{display:flex;align-items:center;gap:7px;min-height:34px;padding:3px 7px;margin-bottom:3px;border-radius:8px;background:var(--row);border:1px solid var(--row-bd)}
+.hrow .tx{flex:1;min-width:0}.hrow .t{font-size:11.5px;font-weight:600}.hrow .s{font-size:10px;color:var(--muted)}
+.hrow .amt{font-size:11.5px;font-weight:600;text-align:right;white-space:nowrap}
+
+/* Empty */
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 10px 20px}
+.empty .orb{width:62px;height:62px;border-radius:50%;background:var(--iris-card);border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.empty .orb svg{width:32px;height:29px;fill:none;stroke:#AA4C12;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.empty h3{margin:0 0 6px;font:500 17px var(--ui)}
+.empty p{margin:0 0 12px;font-size:12px;color:var(--soft);line-height:17px}
+
+/* ---------- Reminder editor dialog ---------- */
+.dlg{position:relative;width:500px;height:780px;border-radius:8px;overflow:hidden;background:linear-gradient(135deg,#DCEAF9 0%,#EDEBFA 55%,#F0DCEE 100%);color:var(--cream);font-family:var(--ui);box-shadow:0 12px 34px rgba(42,50,92,.3);border:1px solid rgba(80,90,140,.35)}
+.dlg.short{height:auto}
+.tb{height:32px;display:flex;align-items:center;padding-left:10px;font-size:12px;color:#1b1b1b;background:rgba(255,255,255,.5)}
+.tb img,.tb .wi{width:16px;height:16px;margin-right:8px}
+.tb .wc{margin-left:auto;display:flex}
+.tb .wc span{width:46px;height:32px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.dbody{position:absolute;left:24px;right:24px;top:54px;bottom:22px;display:flex;flex-direction:column}
+.dbody h1{font:400 30px var(--serif);margin:0 0 14px;line-height:38px}
+.form{flex:1;position:relative;overflow:hidden;padding-right:14px}
+.form .scroll{position:absolute;right:0;width:6px;border-radius:3px;background:rgba(81,77,145,.45)}
+.lb{font-size:12.5px;color:var(--soft);margin:9px 0 5px}
+.fi{min-height:38px;border-radius:10px;background:var(--input);border:1px solid rgba(255,255,255,.67);display:flex;align-items:center;padding:0 10px;font-size:13.5px}
+.fi.area{height:78px;align-items:flex-start;padding-top:9px;line-height:19px}
+.fi.focus{background:#F1F0FF;border:1.5px solid #4B4C9E}
+.fi .chev{margin-left:auto;width:10px;height:6px;fill:none;stroke:var(--gold);stroke-width:1.5}
+.fi svg.cal{margin-left:auto;width:16px;height:16px;fill:none;stroke:var(--gold);stroke-width:1.5}
+.grid2{display:grid;grid-template-columns:1fr 128px;gap:0 10px}
+.grid2b{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.sect{font-size:10px;color:var(--gold);font-weight:700;margin:16px 0 3px;letter-spacing:.3px}
+.dhint{color:var(--muted);font-size:12px;margin-top:6px;line-height:16px}
+.dhint.info{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.85);border-radius:9px;padding:6px 9px;color:var(--soft)}
+.segd{display:flex;gap:3px;padding:3px;border-radius:12px;background:rgba(255,255,255,.5);border:1px solid var(--edge)}
+.segd span{flex:1;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12.5px;border:1px solid transparent}
+.segd span.on{background:var(--iris-sel);border-color:#fff;font-weight:700}
+.dfoot{margin-top:12px;display:flex;justify-content:flex-end;gap:8px}
+.dfoot .btn{height:38px;padding:0 16px}
+.cb{display:flex;align-items:center;gap:8px;font-size:13px;margin:7px 0}
+.cb i{width:17px;height:17px;border-radius:4px;border:1.5px solid #4B4C9E;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:#fff}
+.cb i.on{background:#4B4C9E}
+.cb small{color:var(--muted);font-size:11.5px}
+.alertbar{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:12px;background:var(--iris-card);border:1px solid var(--edge);font-size:13px}
+.alertbar svg.bell{width:17px;height:17px;fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linejoin:round}
+.alertbar b{font-weight:600}
+.alertbar .chev{width:11px;height:7px;fill:none;stroke:var(--gold);stroke-width:1.6;margin-left:auto}
+.mchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.mchip{height:30px;padding:0 6px 0 11px;border-radius:15px;background:var(--iris-sel);border:1px solid #fff;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px}
+.mchip u{text-decoration:none;width:18px;height:18px;border-radius:50%;background:rgba(81,77,145,.14);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--gold)}
+.mchip.add{background:var(--glass-fill);font-weight:500;padding:0 12px;border-style:dashed;border-color:#9EA6D6}
+.prev{margin-top:10px;border-radius:12px;padding:8px 11px;background:rgba(255,255,255,.62);border:1px solid #fff}
+.prev .h{font-size:10px;color:var(--gold);font-weight:700;letter-spacing:.3px;margin-bottom:4px}
+.prev .p{display:grid;grid-template-columns:128px 1fr;font-size:12.5px;line-height:22px}
+.prev .p b{font-weight:600;font-variant-numeric:tabular-nums}
+.prev .then{font-size:11.5px;color:var(--muted);border-top:1px solid rgba(81,77,145,.15);margin-top:4px;padding-top:4px}
+
+/* ---------- Quick Add ---------- */
+.qa{width:344px;padding:6px}
+.qa .shell{position:relative;border-radius:20px;overflow:hidden;background:url(assets/workspace-bg.png) center/cover;border:1px solid var(--edge);box-shadow:0 3px 14px rgba(42,50,92,.28)}
+.qa .veil{position:absolute;inset:0;background:linear-gradient(150deg,rgba(241,244,255,.86) 0%,rgba(220,232,251,.78) 55%,rgba(243,223,247,.81) 100%)}
+.qa .in{position:relative;padding:12px 14px 13px;color:var(--cream)}
+.qhead{display:flex;align-items:center;margin-bottom:9px}
+.qhead svg{width:17px;height:17px;margin:1px 6px 0 0;fill:none;stroke:var(--cream);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.qhead b{font:700 16.5px var(--serif)}
+.qhead .x{margin-left:auto;width:26px;height:26px;border-radius:13px;background:var(--glass-fill);border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;font-size:15px}
+.qseg{display:grid;grid-template-columns:1fr 1fr 1fr;padding:3px;border-radius:12px;background:rgba(255,255,255,.48);border:1px solid var(--edge);margin-bottom:9px}
+.qseg span{height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;border:1px solid transparent}
+.qseg span.on{background:var(--iris-sel);border-color:#fff;font-weight:700}
+.qin{height:35px;border-radius:12px;background:rgba(217,229,245,.9);border:1px solid rgba(255,255,255,.67);display:flex;align-items:center;padding:0 10px;font-size:13.5px;margin-bottom:9px}
+.qlb{font-size:10.5px;font-weight:600;color:var(--muted);margin:0 0 3px 2px}
+.qgrid{display:grid;grid-template-columns:1fr 88px;gap:8px;margin-bottom:7px}
+.qbox{height:32px;border-radius:12px;background:#D9E5F5;border:1px solid rgba(255,255,255,.72);display:flex;align-items:center;padding:0 9px;font-size:12.5px;font-weight:500}
+.qbox svg{margin-left:auto;fill:none;stroke:var(--gold);stroke-width:1.5}
+.qbox.bad{background:#FBEAF1;border:1.5px solid #B67D98}
+.qbox.locked{opacity:.72}
+.qhint{font-size:11px;color:var(--muted);margin:0 0 7px 2px}
+.qerr{border-radius:9px;padding:5px 8px;margin-bottom:8px;background:var(--danger-bg);border:1px solid var(--danger-bd);color:var(--err);font-size:11.5px;line-height:15px}
+.kept{display:flex;align-items:center;gap:6px;border-radius:9px;padding:5px 8px;margin-bottom:8px;background:rgba(255,255,255,.66);border:1px solid #fff;font-size:11px}
+.kept .tx{flex:1;min-width:0}
+.qfoot{display:flex;align-items:center;gap:6px;border-top:1px solid rgba(255,255,255,.69);padding-top:9px}
+.qfoot .lk{font-size:10.5px;font-weight:600;color:var(--gold);padding:1px 4px;margin-right:auto}
+.qfoot .btn{height:31px;font-size:13px;border-radius:14px}
+
+/* Mini strips */
+.strip{width:452px;padding:12px 14px;border-radius:10px;background:linear-gradient(135deg,#DCEAF9 0%,#EDEBFA 55%,#F0DCEE 100%);border:1px solid rgba(80,90,140,.3);font-family:var(--ui);color:var(--cream)}
+.strip .sect{margin-top:0}
+
+/* Solo / board modes */
+body.solo{background:transparent}
+body.solo .page{padding:0;max-width:none}
+body.board .page{max-width:none;padding:24px}
+</style>
+</head>
+<body>
+<svg id="sprite" width="0" height="0" style="position:absolute">
+  <symbol id="i-today" viewBox="0 0 20 20"><path d="M2,10 L10,2 L18,10 M4,9 V18 H16 V9 M8,18 V13 H12 V18"/></symbol>
+  <symbol id="i-image" viewBox="0 0 20 18"><path d="M1,1 L19,1 L19,17 L1,17 Z M3,14 L8,8 L12,12 L15,9 L18,14 M14,5 L15,5"/></symbol>
+  <symbol id="i-music" viewBox="0 0 20 20"><path d="M6.5,17.5 m-3,0 a3,2.3 0 1 0 6,0 a3,2.3 0 1 0 -6,0 M9.5,17 V2 C11,5 15.5,5.5 15.5,10"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 20 20"><path d="M10,1 A9,9 0 1 1 9.99,1 M10,4 L10,10 L14,12"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 20 20"><path d="M3,14 L5,11 L5,7 C5,0 15,0 15,7 L15,11 L17,14 Z M8,17 C9,20 11,20 12,17"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 20 20"><path d="M2,4 L18,4 L18,19 L2,19 Z M2,8 L18,8 M6,1 L6,6 M14,1 L14,6 M6,12 L8,12 M12,12 L14,12 M6,16 L8,16"/></symbol>
+  <symbol id="i-daily" viewBox="0 0 20 20"><path d="M2,4.5 L3.6,6 L6.5,3 M9,4.5 H18 M2,10.5 L3.6,12 L6.5,9 M9,10.5 H18 M2.5,16.5 H6 M9,16.5 H18"/></symbol>
+  <symbol id="i-tasks" viewBox="0 0 20 20"><path d="M2,4 H3.5 M7,4 H18 M2,10 H3.5 M7,10 H18 M2,16 H3.5 M7,16 H18"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-brand" viewBox="0 0 23 23"><path d="M14,2 L6,2 Q2,2 2,6 L2,17 Q2,21 6,21 L17,21 Q21,21 21,17 L21,9 M3,14 L20,14 M6.8,14 A5,5 0 0 1 17,14 M17.2,7 L19,4.8"/></symbol>
+  <symbol id="i-quick" viewBox="0 0 18 18"><path d="M11,2 L5,2 Q2,2 2,5 L2,13 Q2,16 5,16 L13,16 Q16,16 16,13 L16,7 M3,11 L15,11 M5.5,11 A3.8,3.8 0 0 1 13,11 M13.2,5.5 L14.6,3.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 18 18"><path d="M7,1 A6,6 0 1 1 6.99,1 M11,11 L17,17"/></symbol>
+  <symbol id="i-sub" viewBox="0 0 24 21"><path d="M4,15 V4 Q4,3 5,3 H19 Q20,3 20,4 V15 M3,15 H21 L23,19 H1 Z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 23 21"><path d="M2,4 H20 Q22,4 22,6 V17 Q22,19 20,19 H3 Q1,19 1,17 V6 Q1,4 2,4 Z M1,9 H22 M5,15 H10"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 10 6"><path d="M1,1 L5,5 L9,1"/></symbol>
+  <symbol id="i-chevup" viewBox="0 0 10 6"><path d="M1,5 L5,1 L9,5"/></symbol>
+  <symbol id="i-calpick" viewBox="0 0 20 20"><path d="M2,4 L18,4 L18,18 L2,18 Z M2,8 L18,8 M6,1.5 L6,5.5 M14,1.5 L14,5.5 M6,12 L8,12 M12,12 L14,12"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 20 20"><path d="M3,17 L3,13.5 L13,3.5 L16.5,7 L6.5,17 Z M11,5.5 L14.5,9"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 14 16"><path d="M3,7 V5 A4,4 0 0 1 11,5 V7 M2,7 H12 V15 H2 Z"/></symbol>
+</svg>
+
+<div class="page">
+<div class="intro">
+  <h1>Dayframe · Phase 7 — concept chờ duyệt</h1>
+  <p>Base commit <b>7e2bc8b</b> (Phase 6). Dữ liệu giả, “bây giờ” = <b>Tue 15 Dec 2026, 10:30</b> (riêng khung Mark paid/History = 16 Dec). Giao diện tiếng Anh, chú thích tiếng Việt. Khung widget đúng 420 × 440 DIP; khung cao hơn chỉ dùng khi người dùng tự kéo cửa sổ lớn hơn.</p>
+  <p>Render trên Linux bằng font thay thế (Liberation Sans/DejaVu Serif rộng hơn Segoe UI/Georgia), nên nếu vừa ở đây thì trên Windows sẽ còn dư chỗ. Đây là mockup HTML, chưa phải ảnh WPF thật. Chấm đỏ đánh số = điểm cần duyệt, giải thích bên dưới mỗi khung.</p>
+</div>
+<div class="toolbar">
+  <button id="z1" class="on" onclick="setZoom(1)">Kích thước thật 1×</button>
+  <button id="z2" onclick="setZoom(2)">Phóng lớn 2×</button>
+  <button id="pins" class="on" onclick="togglePins()">Chú thích</button>
+</div>
+
+<!-- ===================== QA FIXES ===================== -->
+<section class="group" id="g-fix">
+<h2>A · Sửa hai lỗi Quick Add → Reminder → More options</h2>
+<p>Chỉ thay đổi hành vi, giao diện giữ nguyên Phase 6 ngoài dòng “More options kept”.</p>
+<div class="figs">
+
+<figure id="f-qa-time">
+  <div class="cap">QA-B · Giờ không hợp lệ <span>— 344 px, Quick Add</span></div>
+  <div class="frame qa" id="s-qa-time" style="position:relative">
+    <div class="shell"><div class="veil"></div><div class="in">
+      <div class="qhead"><svg><use href="#i-quick"/></svg><b>Quick Add</b><span class="x">×</span></div>
+      <div class="qseg"><span>Task</span><span class="on">Reminder</span><span>Daily</span></div>
+      <div class="qin">QA invoice</div>
+      <div class="qgrid">
+        <div><div class="qlb">Due date</div><div class="qbox">16/12/2026<svg width="16" height="16"><use href="#i-calpick"/></svg></div></div>
+        <div><div class="qlb">Time</div><div class="qbox bad">27:81<svg width="10" height="6"><use href="#i-chev"/></svg></div></div>
+      </div>
+      <div class="qlb">Type</div>
+      <div class="qbox" style="margin-bottom:5px">Subscription<svg width="10" height="6"><use href="#i-chev"/></svg></div>
+      <div class="qhint">Default alerts: 7d · 3d · 1d · Due · 09:00.</div>
+      <div class="qerr">Enter a time such as 09:00 or 18:30.</div>
+      <div class="qfoot"><span class="lk">More options…</span><span class="btn">Cancel</span><span class="btn gold">Add reminder</span></div>
+    </div></div>
+    <i class="pin" style="left:326px;top:150px">1</i>
+    <i class="pin" style="left:16px;top:312px">2</i>
+  </div>
+  <ol>
+    <li>Ô giờ giữ nguyên “27:81”, viền đỏ, focus trả về ô này. Không còn giá trị dự phòng 00:00 hay 09:00.</li>
+    <li>Bấm <b>More options…</b> cũng báo đúng lỗi này và <b>không mở editor</b>. Chỉ riêng thiếu tên mới được vào editor để nhập tiếp. Ngày trống, giờ trống và ngày gõ sai trong DatePicker xử lý giống vậy.</li>
+  </ol>
+</figure>
+
+<figure id="f-qa-kept">
+  <div class="cap">QA-A · Ghi đĩa lỗi sau More options <span>— bản nháp đầy đủ được giữ</span></div>
+  <div class="frame qa" id="s-qa-kept" style="position:relative">
+    <div class="shell"><div class="veil"></div><div class="in">
+      <div class="qhead"><svg><use href="#i-quick"/></svg><b>Quick Add</b><span class="x">×</span></div>
+      <div class="qseg"><span>Task</span><span class="on">Reminder</span><span>Daily</span></div>
+      <div class="qin">QA invoice</div>
+      <div class="qgrid">
+        <div><div class="qlb">Due date</div><div class="qbox">16/12/2026<svg width="16" height="16"><use href="#i-calpick"/></svg></div></div>
+        <div><div class="qlb">Time</div><div class="qbox">10:30<svg width="10" height="6"><use href="#i-chev"/></svg></div></div>
+      </div>
+      <div class="qlb">Type</div>
+      <div class="qbox locked" style="margin-bottom:7px">Subscription<svg width="12" height="14" style="stroke-width:1.4"><use href="#i-lock"/></svg></div>
+      <div class="kept"><span class="ok-ico">✓</span><span class="tx ell"><b>More options kept</b> · 123.000 VND · Note</span><span class="link">Review…</span></div>
+      <div class="qerr">Couldn’t save, so nothing was added yet. Your reminder and its More options are kept. Choose Add reminder to try again.</div>
+      <div class="qfoot"><span class="lk">More options…</span><span class="btn">Cancel</span><span class="btn gold">Add reminder</span></div>
+    </div></div>
+    <i class="pin" style="left:326px;top:228px">3</i>
+    <i class="pin" style="left:326px;top:262px">4</i>
+    <i class="pin" style="left:326px;top:302px">5</i>
+  </div>
+  <ol start="3">
+    <li>Đã có tùy chọn nâng cao thì Type khóa, đổi loại phải vào More options, nên không âm thầm bỏ trường không hợp lệ.</li>
+    <li>Quick Add giữ <b>một bản nháp đầy đủ</b> (Amount, Currency, Notes, ngày giờ, lặp, mốc hủy, Alerts, Notify, Blink). <b>Add reminder</b> và <b>More options</b> đều dùng lại bản này. Tên, ngày, giờ trong Quick Add vẫn sửa được và được ghi đè lên bản nháp.</li>
+    <li>Thông báo nói đúng: chưa có gì được thêm. Mỗi lần thử chỉ ghi một lần; Cancel không tạo bản ghi.</li>
+  </ol>
+</figure>
+
+</div>
+</section>
+
+<!-- ===================== 7A ===================== -->
+<section class="group" id="g-7a">
+<h2>7A · Smart Reminders</h2>
+<p>Không thêm tab. Bộ chuyển “Reminders / Subscriptions” thay chỗ tiêu đề trang trong tab Reminder; tab Calendar giữ nguyên tiêu đề.</p>
+<div class="figs">
+
+<figure id="f-rem">
+  <div class="cap">Reminder › Reminders <span>— 420 × 440, Upcoming</span></div>
+  <div class="frame win" id="s-rem" data-tab="Reminder" data-alert>
+    <div class="content">
+      <div class="toprow">
+        <div class="seg"><span class="on">Reminders</span><span>Subscriptions</span></div>
+        <span class="fx"></span>
+        <span class="btn ico"><svg viewBox="0 0 18 18"><use href="#i-search"/></svg></span>
+        <span class="btn gold">+ Add</span>
+      </div>
+      <div class="chips"><span class="chip tall on">Upcoming</span><span class="chip tall">Attention <span class="badge">3</span></span><span class="chip tall">All</span></div>
+      <div class="tiles">
+        <div class="tile overdue">
+          <svg class="kind k-card"><use href="#i-card"/></svg><span class="more">⋯</span>
+          <div class="t ell">Thẻ tín dụng · kỳ tháng 12</div>
+          <div class="l ell" style="color:var(--err)">Overdue · Mon 14 Dec</div>
+          <div class="a ell">2.500.000 VND</div>
+          <div class="quick">Mark paid</div>
+        </div>
+        <div class="tile">
+          <svg class="kind k-sub"><use href="#i-sub"/></svg><span class="more">⋯</span>
+          <div class="t ell">Studio</div>
+          <div class="l ell" style="color:#8B4513;font-weight:600">Cancel by Fri 18 Dec</div>
+          <div class="l ell">Renews 20 Dec · 09:00</div>
+          <div class="a ell">300.000 VND / month</div>
+        </div>
+        <div class="tile">
+          <svg class="kind k-sub"><use href="#i-sub"/></svg><span class="more">⋯</span>
+          <div class="t ell">Audio</div>
+          <div class="l ell" style="color:var(--gold);font-weight:600">Renews in 7 days</div>
+          <div class="l ell">Tue 22 Dec · 09:00</div>
+          <div class="a ell">10 USD / month</div>
+        </div>
+        <div class="tile">
+          <svg class="kind k-sub"><use href="#i-sub"/></svg><span class="more">⋯</span>
+          <div class="t ell">Storage</div>
+          <div class="l ell muted"><svg class="bellmini" viewBox="0 0 20 20"><use href="#i-bell"/></svg>Next alert 18 Dec</div>
+          <div class="l ell">Renews 25 Dec · 09:00</div>
+          <div class="a ell">1.200.000 VND / year</div>
+        </div>
+      </div>
+    </div>
+    <i class="pin" style="left:67px;top:62px">1</i>
+    <i class="pin" style="left:67px;top:150px">2</i>
+    <i class="pin" style="left:67px;top:292px">3</i>
+  </div>
+  <ol>
+    <li>Bộ chuyển nằm ở hàng tiêu đề, không tăng chiều cao, không thêm tab thứ mười. Ghi nhớ trang con lần cuối. Alt+3 vẫn mở tab Reminder.</li>
+    <li>Thẻ giữ bố cục hai cột, chỉ thêm <b>một dòng</b>: trạng thái cần chú ý (đỏ quá hạn, nâu “Cancel by”, tím sắp gia hạn)…</li>
+    <li>…hoặc, khi chưa tới mốc đầu tiên, <b>mốc báo kế tiếp</b> có biểu tượng chuông. Không tạo thẻ cho từng mốc.</li>
+  </ol>
+</figure>
+
+<figure id="f-ed1">
+  <div class="cap">Edit reminder — phần đầu <span>— dialog 500 × 780 hiện có, sửa giá</span></div>
+  <div class="frame dlg" id="s-ed1">
+    <div class="tb"><svg class="wi" viewBox="0 0 23 23" style="fill:none;stroke:#22274C;stroke-width:1.6"><use href="#i-brand"/></svg>Edit reminder<div class="wc"><span>—</span><span>▢</span><span>✕</span></div></div>
+    <div class="dbody">
+      <h1>Edit reminder</h1>
+      <div class="form">
+        <div class="lb" style="margin-top:0">Notes (optional)</div>
+        <div class="fi area">Shared GPU nodes for client renders. Cancel if the Q1 project slips.</div>
+        <div class="lb">Type</div>
+        <div class="fi">Subscription<svg class="chev"><use href="#i-chev"/></svg></div>
+        <div class="lb">Name</div>
+        <div class="fi">Render farm</div>
+        <div class="grid2">
+          <div><div class="lb">Next renewal date</div><div class="fi">30/12/2026<svg class="cal"><use href="#i-calpick"/></svg></div></div>
+          <div><div class="lb">Time (24-hour)</div><div class="fi">15:00</div></div>
+        </div>
+        <div class="grid2">
+          <div><div class="lb">Repeat</div><div class="fi">Monthly<svg class="chev"><use href="#i-chev"/></svg></div></div>
+          <div><div class="lb">Every</div><div class="fi">1<span class="muted" style="margin-left:auto;font-size:12px">month</span></div></div>
+        </div>
+        <div class="sect">BILLING</div>
+        <div class="lb" style="margin-top:4px">Billing status</div>
+        <div class="segd"><span class="on">Active</span><span>Trial</span><span>Paused</span><span>Cancelled</span></div>
+        <div class="grid2">
+          <div><div class="lb">Price per renewal</div><div class="fi focus">500.000</div></div>
+          <div><div class="lb">Currency</div><div class="fi">VND</div></div>
+        </div>
+        <div class="dhint info">New price applies from the 30 Dec renewal. 2 paid renewals keep 450.000 VND in History.</div>
+        <div class="lb">Subscription started on (optional)</div>
+        <div class="fi">12/10/2026<svg class="cal"><use href="#i-calpick"/></svg></div>
+        <div class="scroll" style="top:0;height:310px"></div>
+      </div>
+      <div class="dfoot"><span class="btn">Cancel</span><span class="btn gold">Save reminder</span></div>
+    </div>
+    <i class="pin" style="left:3px;top:112px">4</i>
+    <i class="pin" style="left:3px;top:504px">5</i>
+    <i class="pin" style="left:3px;top:624px">6</i>
+  </div>
+  <ol start="4">
+    <li>Notes vẫn ở đầu nội dung. Ngày/giờ và lặp/khoảng ghép hai cột để bớt cuộn; Save/Cancel cao 38 px.</li>
+    <li>Nhóm <b>BILLING</b> chỉ hiện với Subscription. <b>Billing status</b> tách hẳn khỏi “Pause reminders” (tắt nhắc).</li>
+    <li>Sửa giá chỉ áp dụng từ kỳ chưa trả; History giữ số tiền đã ghi.</li>
+  </ol>
+</figure>
+
+<figure id="f-ed2">
+  <div class="cap">Edit reminder — cuộn xuống, Alerts mở <span>— ví dụ trong brief</span></div>
+  <div class="frame dlg" id="s-ed2">
+    <div class="tb"><svg class="wi" viewBox="0 0 23 23" style="fill:none;stroke:#22274C;stroke-width:1.6"><use href="#i-brand"/></svg>Edit reminder<div class="wc"><span>—</span><span>▢</span><span>✕</span></div></div>
+    <div class="dbody">
+      <h1>Edit reminder</h1>
+      <div class="form">
+        <div class="lb" style="margin-top:0">Cancellation date (optional)</div>
+        <div class="fi"><span class="muted">Not set</span><svg class="cal"><use href="#i-calpick"/></svg></div>
+        <div class="cb"><i></i>Move cancellation deadline with each renewal</div>
+        <div class="sect" style="margin-top:12px">ALERTS</div>
+        <div class="alertbar" style="min-height:38px"><svg class="bell" viewBox="0 0 20 20"><use href="#i-bell"/></svg><b>7d · 3d · 1d · Due</b><span class="muted" style="font-size:12px">· 09:00</span><svg class="chev" viewBox="0 0 10 6"><use href="#i-chevup"/></svg></div>
+        <div class="lb">Before the deadline</div>
+        <div class="mchips"><span class="mchip">7 days<u>×</u></span><span class="mchip">3 days<u>×</u></span><span class="mchip">1 day<u>×</u></span><span class="mchip add">+ Add day</span></div>
+        <div class="cb"><i class="on">✓</i>On the due date, at the deadline time <small>(15:00)</small></div>
+        <div style="display:flex;align-items:center;gap:10px;margin:6px 0 4px"><span style="font-size:13px">Advance alerts at</span><div class="fi" style="min-height:32px;width:96px">09:00<svg class="chev"><use href="#i-chev"/></svg></div><span class="muted" style="font-size:11.5px">Windows time</span></div>
+        <div class="cb"><i class="on">✓</i>Remind once a day while overdue <small>(09:00, from the next day)</small></div>
+        <div class="cb"><i class="on">✓</i>Windows notification</div>
+        <div class="cb"><i class="on">✓</i>Red reminder light in Dayframe</div>
+        <div class="prev">
+          <div class="h">NEXT 3 ALERTS</div>
+          <div class="p"><b>Wed 23 Dec · 09:00</b><span>7 days before renewal</span></div>
+          <div class="p"><b>Sun 27 Dec · 09:00</b><span>3 days before renewal</span></div>
+          <div class="p"><b>Tue 29 Dec · 09:00</b><span>1 day before renewal</span></div>
+          <div class="then">Then Wed 30 Dec · 15:00, renewal due. No alerts on the days in between.</div>
+        </div>
+        <div style="margin-top:9px;display:flex;gap:8px;align-items:baseline"><span class="link" style="font-size:12px">Save as default for Subscription</span><span class="muted" style="font-size:11.5px">New reminders only</span></div>
+        <div class="scroll" style="top:292px;height:310px"></div>
+      </div>
+      <div class="dfoot"><span class="btn">Cancel</span><span class="btn gold">Save reminder</span></div>
+    </div>
+    <i class="pin" style="left:462px;top:232px">7</i>
+    <i class="pin" style="left:380px;top:294px">8</i>
+    <i class="pin" style="left:3px;top:330px">9</i>
+    <i class="pin" style="left:462px;top:574px">10</i>
+    <i class="pin" style="left:3px;top:612px">11</i>
+  </div>
+  <ol start="7">
+    <li>Nhóm Alerts thu gọn mặc định, tóm tắt “7d · 3d · 1d · Due”. Thay ô “Remind me this many days before”.</li>
+    <li>Thêm/bỏ từng mốc 1–365 ngày, không trùng, tự sắp. Có thể bỏ hết mốc trước hạn, chỉ giữ Due.</li>
+    <li>Due dùng <b>giờ của deadline</b> (15:00); các mốc trước hạn dùng giờ báo trước (mặc định 09:00 giờ Windows).</li>
+    <li>Preview ba lần báo kế, cùng hàm tính lịch với luồng gửi, Today và Calendar.</li>
+    <li>Lưu preset theo loại ngay tại đây; chỉ áp dụng cho mục mới (Quick Add và form đầy đủ), không ghi đè mục cũ.</li>
+  </ol>
+</figure>
+
+<figure id="f-strips">
+  <div class="cap">Alerts thu gọn: mục mới và mục cũ <span>— 452 px, cùng dialog</span></div>
+  <div class="frame" id="s-strips" style="position:relative;width:452px">
+    <div class="strip">
+      <div class="sect">ALERTS · NEW OR SWITCHED REMINDER</div>
+      <div class="alertbar"><svg class="bell" viewBox="0 0 20 20"><use href="#i-bell"/></svg><b>7d · 3d · 1d · Due</b><span class="muted" style="font-size:12px">· 09:00 · Notification · Light</span><svg class="chev" viewBox="0 0 10 6"><use href="#i-chev"/></svg></div>
+      <div class="sect" style="margin-top:14px">ALERTS · EXISTING REMINDER (PHASE 6 DATA)</div>
+      <div class="alertbar"><svg class="bell" viewBox="0 0 20 20"><use href="#i-bell"/></svg><span><b>Classic</b> · daily from 3 days before, at due time</span><svg class="chev" viewBox="0 0 10 6"><use href="#i-chev"/></svg></div>
+      <div style="margin-top:7px;font-size:12px"><span class="link" style="font-size:12px">Use 7d · 3d · 1d · Due instead</span> <span class="muted">— only when you choose it</span></div>
+    </div>
+    <i class="pin" style="left:430px;top:126px">12</i>
+  </div>
+  <ol start="12">
+    <li>Reminder cũ giữ chế độ “Classic” (một khoảng LeadDays, báo mỗi ngày). Mở thư viện, sửa tên/ghi chú/giá không đổi chế độ; chỉ khi người dùng bấm chuyển.</li>
+  </ol>
+</figure>
+
+</div>
+</section>
+
+<!-- ===================== 7B ===================== -->
+<section class="group" id="g-7b">
+<h2>7B · Subscription Dashboard</h2>
+<p>Bộ số mẫu trong brief tại 15/12/2026: Studio 300.000 VND/tháng (20/12, hạn hủy 18/12), Storage 1.200.000 VND/năm (25/12), Tools 900.000 VND/3 tháng (15/02/2027), Audio 10 USD/tháng (22/12).</p>
+<div class="figs">
+
+<figure id="f-ov">
+  <div class="cap">Subscriptions › Overview <span>— 420 × 440, nhiều tiền tệ</span></div>
+  <div class="frame win" id="s-ov" data-tab="Reminder" data-alert>
+    <div class="content">
+      <div class="toprow">
+        <div class="seg"><span>Reminders</span><span class="on">Subscriptions</span></div>
+        <span class="fx"></span>
+        <span class="btn gold">+ Add</span>
+      </div>
+      <div class="chips"><span class="chip on">Overview</span><span class="chip">Upcoming <span class="cnt">4</span></span><span class="chip">History</span></div>
+      <div class="panel totals">
+        <div class="two">
+          <div><div class="k">Monthly</div><div class="v">700.000 <small>VND</small></div></div>
+          <div><div class="k">Yearly</div><div class="v">8.400.000 <small>VND</small></div></div>
+        </div>
+        <div class="stack"><i class="c1" style="width:42.857%"></i><i class="c2" style="width:42.857%"></i><i class="c3" style="width:14.286%"></i></div>
+        <div class="legend"><span><i class="c1"></i>Studio 300.000</span><span><i class="c2"></i>Tools 300.000</span><span><i class="c3"></i>Storage 100.000</span></div>
+        <div class="due"><span>Due in the next 30 days</span><span class="fx"></span><b>1.500.000 VND</b><span class="muted">· 2</span></div>
+      </div>
+      <div class="panel curline"><span class="pill cur">USD</span><span><b>10</b>/mo · <b>120</b>/yr</span><span class="fx"></span><span class="muted">Next 30 days</span><b>10 USD</b></div>
+      <div class="listhead" style="margin-top:8px"><span>Renewals</span><span class="link">View all (+1) ›</span></div>
+      <div class="rows">
+        <div class="row"><svg class="kind k-sub"><use href="#i-sub"/></svg><div class="tx"><div class="t ell">Studio</div><div class="s cancel ell">Cancel by Fri 18 Dec · renews 20 Dec</div></div><div class="amt">300.000 VND</div></div>
+        <div class="row"><svg class="kind k-sub"><use href="#i-sub"/></svg><div class="tx"><div class="t ell">Audio</div><div class="s ell">Renews Tue 22 Dec · monthly</div></div><div class="amt">10 USD</div></div>
+        <div class="row"><svg class="kind k-sub"><use href="#i-sub"/></svg><div class="tx"><div class="t ell">Storage</div><div class="s ell">Renews Fri 25 Dec · yearly</div></div><div class="amt">1.200.000 VND</div></div>
+      </div>
+    </div>
+    <i class="pin" style="left:67px;top:60px">1</i>
+    <i class="pin" style="left:67px;top:142px">2</i>
+    <i class="pin" style="left:67px;top:184px">3</i>
+    <i class="pin" style="left:67px;top:226px">4</i>
+    <i class="pin" style="left:67px;top:258px">5</i>
+    <i class="pin" style="left:67px;top:322px">6</i>
+  </div>
+  <ol>
+    <li><b>+ Add</b> mở chính Edit reminder với Type = Subscription, Billing status = Active. Không có danh sách subscription riêng.</li>
+    <li>Hai tổng quy đổi tháng/năm theo chu kỳ đang chạy; decimal, chỉ làm tròn khi hiển thị.</li>
+    <li>Ở 420 × 440, biểu đồ thu thành <b>một thanh xếp chồng</b> (Top 3 + Other) để không mất danh sách.</li>
+    <li>Kỳ gia hạn gốc rơi vào [00:00 hôm nay, 00:00 ngày thứ 30). Hạn hủy không cộng tiền.</li>
+    <li>Mỗi tiền tệ một dòng tổng riêng; không bao giờ cộng VND với USD.</li>
+    <li>Gói có cả hạn hủy lẫn gia hạn hiện trên một dòng, ưu tiên hạn sớm hơn.</li>
+  </ol>
+</figure>
+
+<figure id="f-ovt">
+  <div class="cap">Overview khi cửa sổ cao hơn <span>— 420 × 660, bộ dữ liệu mở rộng</span></div>
+  <div class="frame win tall" id="s-ovt" data-tab="Reminder" data-alert>
+    <div class="content">
+      <div class="toprow">
+        <div class="seg"><span>Reminders</span><span class="on">Subscriptions</span></div>
+        <span class="fx"></span>
+        <span class="btn gold">+ Add</span>
+      </div>
+      <div class="chips"><span class="chip on">Overview</span><span class="chip">Upcoming <span class="cnt">6</span></span><span class="chip">History</span></div>
+      <div class="panel totals">
+        <div class="two">
+          <div><div class="k">Monthly</div><div class="v">799.000 <small>VND</small></div></div>
+          <div><div class="k">Yearly</div><div class="v">9.588.000 <small>VND</small></div></div>
+        </div>
+        <div class="due" style="border-top:1px solid rgba(255,255,255,.75)"><span>Due in the next 30 days</span><span class="fx"></span><b>1.549.000 VND</b><span class="muted">· 3</span></div>
+        <div class="due" style="color:var(--err);border-top:0;margin-top:0;padding-top:2px"><span style="font-weight:600">Overdue</span><span class="muted" style="color:var(--err)">Fonts · since Sat 12 Dec</span><span class="fx"></span><b>49.000 VND</b></div>
+      </div>
+      <div class="panel curline"><span class="pill cur">USD</span><span><b>10</b>/mo · <b>120</b>/yr</span><span class="fx"></span><span class="muted">Next 30 days</span><b>10 USD</b></div>
+      <div class="panel bars" style="margin-top:6px">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:600;margin-bottom:3px"><span>Monthly cost · VND</span><span class="muted" style="font-weight:400">Top 3 + Other</span></div>
+        <div class="bar"><span class="ell">Studio</span><span class="track"><i class="c1" style="width:100%"></i></span><span class="num">300.000</span></div>
+        <div class="bar"><span class="ell">Tools</span><span class="track"><i class="c2" style="width:100%"></i></span><span class="num">300.000</span></div>
+        <div class="bar"><span class="ell">Storage</span><span class="track"><i class="c3" style="width:33.3%"></i></span><span class="num">100.000</span></div>
+        <div class="bar"><span class="ell">Other (2)</span><span class="track"><i class="c4" style="width:33%"></i></span><span class="num">99.000</span></div>
+      </div>
+      <div class="panel" style="margin-top:6px;padding:4px 10px">
+        <div class="note"><span class="pill proj">Trial</span><span class="tx ell">Color grading · 199.000 VND from 28 Dec</span><span class="muted" style="font-size:9.8px">projected</span></div>
+        <div class="note"><span class="dot8" style="background:#D69354"></span><span class="tx ell"><b>Amount missing</b> · 1 plan (Stock photos)</span><span class="link">Add price</span></div>
+        <div class="note"><span class="dot8" style="background:#B67D98"></span><span class="tx ell"><b>Needs confirmation</b> · Old VPN · not counted</span><span class="link">Confirm</span></div>
+      </div>
+      <div class="listhead" style="margin-top:8px"><span>Renewals</span><span class="link">View all (+3) ›</span></div>
+      <div class="rows">
+        <div class="row"><svg class="kind k-sub"><use href="#i-sub"/></svg><div class="tx"><div class="t ell">Studio</div><div class="s cancel ell">Cancel by Fri 18 Dec · renews 20 Dec</div></div><div class="amt">300.000 VND</div></div>
+        <div class="row"><svg class="kind k-sub"><use href="#i-sub"/></svg><div class="tx"><div class="t ell">Audio</div><div class="s ell">Renews Tue 22 Dec · monthly</div></div><div class="amt">10 USD</div></div>
+        <div class="row"><svg class="kind k-sub"><use href="#i-sub"/></svg><div class="tx"><div class="t ell">Storage</div><div class="s ell">Renews Fri 25 Dec · yearly</div></div><div class="amt">1.200.000 VND</div></div>
+      </div>
+    </div>
+    <i class="pin" style="left:67px;top:178px">7</i>
+    <i class="pin" style="left:67px;top:280px">8</i>
+    <i class="pin" style="left:67px;top:370px">9</i>
+    <i class="pin" style="left:67px;top:392px">10</i>
+    <i class="pin" style="left:67px;top:414px">11</i>
+  </div>
+  <ol start="7">
+    <li>Nợ trước hôm nay nằm riêng ở Overdue, không cộng vào 30 ngày. Fonts tháng 1 (12 Jan) vẫn được tính trong 30 ngày.</li>
+    <li>Biểu đồ thanh ngang Top 3 + Other theo chi phí tháng, chỉ hiện khi còn đủ chỗ cho danh sách.</li>
+    <li>Trial chưa trả không vào mức phí đang chạy; hiện ngày hết thử và phí đầu, nhãn <i>projected</i>.</li>
+    <li>Thiếu giá: “Amount missing” và số gói thiếu, không coi là miễn phí.</li>
+    <li>Gói cũ đang “Pause reminders”: chưa rõ còn bị tính phí, nên để riêng và chờ xác nhận, không tự chuyển thành Cancelled.</li>
+  </ol>
+</figure>
+
+<figure id="f-up">
+  <div class="cap">Subscriptions › Upcoming <span>— 420 × 440</span></div>
+  <div class="frame win" id="s-up" data-tab="Reminder" data-alert>
+    <div class="content">
+      <div class="toprow">
+        <div class="seg"><span>Reminders</span><span class="on">Subscriptions</span></div>
+        <span class="fx"></span>
+        <span class="btn gold">+ Add</span>
+      </div>
+      <div class="chips"><span class="chip">Overview</span><span class="chip on">Upcoming <span class="cnt">4</span></span><span class="chip">History</span></div>
+      <div class="sumline"><span class="muted">Next 30 days</span><b>1.500.000 VND</b><span class="muted">·</span><b>10 USD</b><span class="fx"></span><span class="muted" style="font-size:10px">to Wed 13 Jan</span></div>
+      <div class="glabel">THIS WEEK</div>
+      <div class="urow"><div class="dt"><b>18</b><span>FRI</span></div><div class="tx"><div class="l1"><span class="t ell">Studio</span></div><div class="s"><span class="pill cancel">Cancel by</span><span class="ell">09:00 · before the 20 Dec renewal</span></div></div><span class="btn sm pen" title="Edit"><svg viewBox="0 0 20 20"><use href="#i-pen"/></svg></span></div>
+      <div class="urow"><div class="dt"><b>20</b><span>SUN</span></div><div class="tx"><div class="l1"><span class="t ell">Studio</span><span class="am">300.000 VND</span></div><div class="s"><span class="pill renew">Renew</span><span>09:00</span></div></div><span class="btn sm pen" title="Edit"><svg viewBox="0 0 20 20"><use href="#i-pen"/></svg></span><span class="btn sm gold">Mark paid</span></div>
+      <div class="glabel">LATER</div>
+      <div class="urow"><div class="dt"><b>22</b><span>TUE</span></div><div class="tx"><div class="l1"><span class="t ell">Audio</span><span class="am">10 USD</span></div><div class="s"><span class="pill renew">Renew</span><span>09:00</span></div></div><span class="btn sm pen" title="Edit"><svg viewBox="0 0 20 20"><use href="#i-pen"/></svg></span><span class="btn sm gold">Mark paid</span></div>
+      <div class="urow"><div class="dt"><b>25</b><span>FRI</span></div><div class="tx"><div class="l1"><span class="t ell">Storage</span><span class="am">1.200.000 VND</span></div><div class="s"><span class="pill renew">Renew</span><span>09:00 · yearly</span></div></div><span class="btn sm pen" title="Edit"><svg viewBox="0 0 20 20"><use href="#i-pen"/></svg></span><span class="btn sm gold">Mark paid</span></div>
+      <div class="muted" style="font-size:10.5px;margin:5px 3px 0">After 13 Jan: Tools · Mon 15 Feb · 900.000 VND</div>
+    </div>
+    <i class="pin" style="left:67px;top:134px">12</i>
+    <i class="pin" style="left:67px;top:190px">13</i>
+    <i class="pin" style="left:67px;top:234px">14</i>
+  </div>
+  <ol start="12">
+    <li>Tổng 30 ngày theo từng tiền tệ, ghi rõ ngày cuối (13 Jan).</li>
+    <li>Mỗi dòng: thời điểm, loại hạn Renew / Cancel by, số tiền. Hạn hủy không có Mark paid.</li>
+    <li>Edit (nút bút chì, nhãn trợ năng “Edit”) và Mark paid ngay trên dòng; chọn cả dòng cũng mở editor.</li>
+  </ol>
+</figure>
+
+<figure id="f-paid">
+  <div class="cap">Mark paid <span>— 16 Dec, xác nhận Storage</span></div>
+  <div class="frame win" id="s-paid" data-tab="Reminder" data-alert>
+    <div class="content">
+      <div class="toprow">
+        <div class="seg"><span>Reminders</span><span class="on">Subscriptions</span></div>
+        <span class="fx"></span>
+        <span class="btn gold">+ Add</span>
+      </div>
+      <div class="chips"><span class="chip">Overview</span><span class="chip on">Upcoming <span class="cnt">4</span></span><span class="chip">History</span></div>
+      <div class="sumline"><span class="muted">Next 30 days</span><b>1.500.000 VND</b><span class="muted">·</span><b>10 USD</b><span class="fx"></span><span class="muted" style="font-size:10px">to Thu 14 Jan</span></div>
+      <div class="glabel">THIS WEEK</div>
+      <div class="urow"><div class="dt"><b>18</b><span>FRI</span></div><div class="tx"><div class="l1"><span class="t ell">Studio</span></div><div class="s"><span class="pill cancel">Cancel by</span><span class="ell">09:00 · before the 20 Dec renewal</span></div></div><span class="btn sm pen" title="Edit"><svg viewBox="0 0 20 20"><use href="#i-pen"/></svg></span></div>
+      <div class="urow"><div class="dt"><b>20</b><span>SUN</span></div><div class="tx"><div class="l1"><span class="t ell">Studio</span><span class="am">300.000 VND</span></div><div class="s"><span class="pill renew">Renew</span><span>09:00</span></div></div><span class="btn sm pen" title="Edit"><svg viewBox="0 0 20 20"><use href="#i-pen"/></svg></span><span class="btn sm gold">Mark paid</span></div>
+      <div class="glabel">LATER</div>
+      <div class="urow"><div class="dt"><b>22</b><span>TUE</span></div><div class="tx"><div class="l1"><span class="t ell">Audio</span><span class="am">10 USD</span></div><div class="s"><span class="pill renew">Renew</span><span>09:00</span></div></div><span class="btn sm pen" title="Edit"><svg viewBox="0 0 20 20"><use href="#i-pen"/></svg></span><span class="btn sm gold">Mark paid</span></div>
+      <div class="urow hi"><div class="dt"><b>25</b><span>FRI</span></div><div class="tx"><div class="l1"><span class="t ell">Storage</span><span class="am">1.200.000 VND</span></div><div class="s"><span class="pill renew">Renew</span><span>09:00 · yearly</span></div></div><span class="btn sm pen" title="Edit"><svg viewBox="0 0 20 20"><use href="#i-pen"/></svg></span><span class="btn sm gold">Mark paid</span></div>
+    </div>
+    <div class="pop" style="left:96px;right:16px;top:122px">
+      <h4>Mark paid · Storage</h4>
+      <div class="sub">Renewal Fri 25 Dec 2026 · yearly</div>
+      <div class="fr"><span>Amount paid</span><div class="inp focus">1.200.000<span class="muted" style="margin-left:auto;font-size:11px">VND</span></div></div>
+      <div class="fr"><span>Paid on</span><div class="inp">16/12/2026<svg viewBox="0 0 20 20"><use href="#i-calpick"/></svg></div></div>
+      <div class="hint">Next renewal stays Sat 25 Dec 2027. The plan price doesn’t change. Recorded in History as confirmed.</div>
+      <div class="acts"><span class="btn sm" style="height:28px;padding:0 12px">Cancel</span><span class="btn sm gold" style="height:28px;padding:0 12px">Mark paid</span></div>
+    </div>
+    <i class="pin" style="left:67px;top:140px">15</i>
+    <i class="pin" style="left:67px;top:262px">16</i>
+  </div>
+  <ol start="15">
+    <li>Xác nhận nhỏ: số tiền đã trả (mặc định giá hiện tại, sửa được) và ngày trả (mặc định hôm nay). Ghi vào History đúng số tiền này.</li>
+    <li>Trả sớm vẫn giữ ngày neo gốc. Sau khi xác nhận: 30 ngày còn 300.000 VND, tổng tháng/năm không đổi.</li>
+  </ol>
+</figure>
+
+<figure id="f-hist">
+  <div class="cap">Subscriptions › History <span>— 16 Dec, sau khi trả Storage</span></div>
+  <div class="frame win" id="s-hist" data-tab="Reminder" data-alert>
+    <div class="content">
+      <div class="toprow">
+        <div class="seg"><span>Reminders</span><span class="on">Subscriptions</span></div>
+        <span class="fx"></span>
+        <span class="btn gold">+ Add</span>
+      </div>
+      <div class="chips"><span class="chip">Overview</span><span class="chip">Upcoming <span class="cnt">3</span></span><span class="chip on">History</span></div>
+      <div class="hgroup">
+        <div class="hhead">December 2026<span>1.200.000 VND</span></div>
+        <div class="hrow"><svg class="kind k-sub"><use href="#i-sub"/></svg><div class="tx"><div class="t ell">Storage</div><div class="s ell">Paid Wed 16 Dec · for 25 Dec renewal</div></div><span class="amt">1.200.000 VND</span></div>
+      </div>
+      <div class="hgroup">
+        <div class="hhead">November 2026<span>300.000 VND · 10 USD</span></div>
+        <div class="hrow"><svg class="kind k-sub"><use href="#i-sub"/></svg><div class="tx"><div class="t ell">Audio</div><div class="s ell">Paid Sun 22 Nov</div></div><span class="amt">10 USD</span></div>
+        <div class="hrow"><svg class="kind k-sub"><use href="#i-sub"/></svg><div class="tx"><div class="t ell">Studio</div><div class="s ell">Paid Fri 20 Nov</div></div><span class="amt">300.000 VND</span></div>
+      </div>
+      <div class="hgroup">
+        <div class="hhead" style="color:var(--muted)">October 2026<span>300.000 VND · 10 USD ›</span></div>
+      </div>
+      <div class="muted" style="font-size:10.5px;margin:0 3px">Only payments you confirm appear here. Projected charges stay in Upcoming.</div>
+    </div>
+    <div class="toast"><span class="ok-ico">✓</span><span class="ell"><b>Storage marked paid.</b> Next 30 days: 300.000 VND</span></div>
+    <i class="pin" style="left:67px;top:136px">17</i>
+    <i class="pin" style="left:67px;top:222px">18</i>
+  </div>
+  <ol start="17">
+    <li>Nhóm theo tháng của CompletedAt, tổng riêng từng tiền tệ. Chỉ khoản người dùng xác nhận, không suy diễn giao dịch ngân hàng.</li>
+    <li>Mỗi dòng lưu giá và tiền tệ tại lúc trả; đổi giá sau này không tính lại.</li>
+  </ol>
+</figure>
+
+<figure id="f-cancel">
+  <div class="cap">Chuyển sang Cancelled <span>— từ menu ⋯ của Studio</span></div>
+  <div class="frame win" id="s-cancel" data-tab="Reminder" data-alert>
+    <div class="content">
+      <div class="toprow">
+        <div class="seg"><span>Reminders</span><span class="on">Subscriptions</span></div>
+        <span class="fx"></span>
+        <span class="btn gold">+ Add</span>
+      </div>
+      <div class="chips"><span class="chip on">Overview</span><span class="chip">Upcoming <span class="cnt">4</span></span><span class="chip">History</span></div>
+      <div class="panel totals">
+        <div class="two">
+          <div><div class="k">Monthly</div><div class="v">700.000 <small>VND</small></div></div>
+          <div><div class="k">Yearly</div><div class="v">8.400.000 <small>VND</small></div></div>
+        </div>
+        <div class="stack"><i class="c1" style="width:42.857%"></i><i class="c2" style="width:42.857%"></i><i class="c3" style="width:14.286%"></i></div>
+        <div class="legend"><span><i class="c1"></i>Studio 300.000</span><span><i class="c2"></i>Tools 300.000</span><span><i class="c3"></i>Storage 100.000</span></div>
+        <div class="due"><span>Due in the next 30 days</span><span class="fx"></span><b>1.500.000 VND</b><span class="muted">· 2</span></div>
+      </div>
+      <div class="listhead" style="margin-top:8px"><span>Renewals</span><span class="link">View all ›</span></div>
+      <div class="rows">
+        <div class="row" style="background:rgba(255,255,255,.88);border-color:#fff"><svg class="kind k-sub"><use href="#i-sub"/></svg><div class="tx"><div class="t ell">Studio</div><div class="s cancel ell">Cancel by Fri 18 Dec · renews 20 Dec</div></div><div class="amt">300.000 VND</div></div>
+      </div>
+    </div>
+    <div class="pop" style="left:96px;right:16px;top:116px">
+      <h4>Mark Studio as cancelled</h4>
+      <div class="fr"><span>Billing stops on</span><div class="inp">18/12/2026<svg viewBox="0 0 20 20"><use href="#i-calpick"/></svg></div></div>
+      <div class="hint">Renewals from this date leave totals and Upcoming, and their alerts stop. Payment history stays. Dayframe doesn’t contact the provider.</div>
+      <div class="acts"><span class="btn sm" style="height:28px;padding:0 12px">Keep active</span><span class="btn sm danger" style="height:28px;padding:0 12px">Mark cancelled</span></div>
+    </div>
+    <i class="pin" style="left:67px;top:150px">19</i>
+    <i class="pin" style="left:67px;top:220px">20</i>
+  </div>
+  <ol start="19">
+    <li>Ngày hiệu lực mặc định = hạn hủy nếu có, nếu không là hôm nay. Kỳ trước ngày hiệu lực vẫn được tính.</li>
+    <li>Sau khi xác nhận: 400.000/tháng, 4.800.000/năm, 30 ngày còn 1.200.000 VND. Gói chuyển xuống nhóm “Cancelled” thu gọn. “Cancel by” tự nó không bao giờ đổi trạng thái.</li>
+  </ol>
+</figure>
+
+<figure id="f-empty">
+  <div class="cap">Trạng thái trống <span>— 420 × 440</span></div>
+  <div class="frame win" id="s-empty" data-tab="Reminder">
+    <div class="content">
+      <div class="toprow">
+        <div class="seg"><span>Reminders</span><span class="on">Subscriptions</span></div>
+        <span class="fx"></span>
+        <span class="btn gold">+ Add</span>
+      </div>
+      <div class="chips"><span class="chip on">Overview</span><span class="chip">Upcoming</span><span class="chip">History</span></div>
+      <div class="empty">
+        <div class="orb"><svg viewBox="0 0 24 21"><use href="#i-sub"/></svg></div>
+        <h3>No subscriptions yet</h3>
+        <p>See what renews, what it costs each month and when to cancel.</p>
+        <span class="btn gold">+ Add subscription</span>
+        <p class="muted" style="font-size:11px;margin-top:12px;line-height:15px">Reminders with the Subscription type appear here automatically. Amounts stay on this PC.</p>
+      </div>
+    </div>
+  </div>
+  <ol start="21">
+    <li>Không có số 0 giả. Một nút thêm; reminder loại Subscription có sẵn tự xuất hiện.</li>
+  </ol>
+</figure>
+
+</div>
+</section>
+</div>
+
+<script>
+const TABS=[["Today","i-today"],["Image","i-image"],["Music","i-music"],["Focus","i-focus"],["Reminder","i-bell"],["Calendar","i-cal"],["Daily","i-daily"],["Tasks","i-tasks"]];
+document.querySelectorAll('.win').forEach(w=>{
+  const sel=w.dataset.tab, alert=w.hasAttribute('data-alert');
+  let h='<nav class="rail">';
+  for(const [n,i] of TABS){
+    const a=n==='Reminder'&&alert;
+    h+=`<div class="tab${n===sel?' on':''}${a?' alert':''}"><span class="ic"><svg><use href="#${i}"/></svg>${a?'<i class="dot"></i>':''}</span><span>${n}</span></div>`;
+  }
+  h+=`<span class="sp"></span><div class="tab${sel==='Settings'?' on':''}"><span class="ic"><svg><use href="#i-gear"/></svg></span><span>Settings</span></div></nav>`;
+  h+='<header class="whead"><div class="brand"><svg><use href="#i-brand"/></svg>Dayframe</div><span class="gbtn">PIN</span><span class="gbtn sym">−</span><span class="gbtn sym">×</span></header>';
+  w.insertAdjacentHTML('afterbegin',h);
+  w.insertAdjacentHTML('beforeend','<svg class="grip" viewBox="0 0 20 20"><path d="M6,16 L16,6 M11,16 L16,11"/></svg>');
+});
+function setZoom(z){document.documentElement.style.setProperty('--z',z);document.getElementById('z1').classList.toggle('on',z===1);document.getElementById('z2').classList.toggle('on',z===2);}
+function togglePins(){const c=document.body.classList.toggle('clean');document.getElementById('pins').classList.toggle('on',!c);}
+const q=new URLSearchParams(location.search);
+if(q.has('clean'))togglePins();
+if(q.get('only')){const el=document.getElementById(q.get('only'));document.body.classList.add('solo');document.body.replaceChildren(document.getElementById('sprite'),el);el.style.margin='0';}
+if(q.get('pair')){const w=document.createElement('div');w.className='figs';w.id='pairwrap';w.style.cssText='padding:20px;width:max-content;background:#eceef6';q.get('pair').split(',').forEach(id=>w.appendChild(document.getElementById(id).closest('figure')));document.body.replaceChildren(document.getElementById('sprite'),w);}
+if(q.get('board')){
+  document.body.classList.add('board');
+  document.querySelectorAll('section.group').forEach(s=>{if(s.id!=='g-'+q.get('board'))s.remove();});
+  document.querySelectorAll('.intro,.toolbar').forEach(e=>e.remove());
+  if(q.has('nonotes'))document.querySelectorAll('figure>ol').forEach(e=>e.remove());
+}
+</script>
+</body>
+</html>

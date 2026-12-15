@@ -4,6 +4,8 @@
 
 **First assignment** — Read the [Phase 6 QA report](docs/handoff/01-QA-Phase6.md), [Phase 7 product brief](docs/handoff/02-Brief-Phase7.md) and [test runbook](docs/handoff/03-Runbook.md). Report how you would handle both Quick Add defects and submit mockups for review. Wait for the owner's approval before implementation. The Vietnamese [starter prompt](docs/handoff/00-Prompt.md) is ready to paste into a new agent session.
 
+**Status** — The [Phase 6 review and Phase 7 proposal](docs/handoff/04-Proposal-Phase7.md) with [concept mockups](docs/handoff/concepts/phase7-concepts.html) is awaiting the owner's approval. No source has changed.
+
 ## Current behavior and evidence
 
 - The [Phase 6 scope](docs/handoff/Phase6-Scope.md) describes the original acceptance targets. The source and smoke tests show what shipped in this snapshot. The compact size is 420 × 440 DIP. Switching tabs must preserve the user's window geometry.
