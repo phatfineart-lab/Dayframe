@@ -2,7 +2,9 @@
 
 ## Phase 8 · Habit Tracker
 
-**2026-12-15 18:23 +07:00** · Resumed from dea352b. Daily now rejects duplicate IDs, missing history and conflicting live dates before loading or importing. A damaged primary stays intact. Windows Release build and isolated default smoke passed, including five damaged fixtures. Next, check compact calendar spacing and distinguish pre-tracking dates.
+**2026-12-15 18:27 +07:00** · Windows verification complete on `feature/phase-8-habit-tracker`. Calendar markers fit six rows. Dashes distinguish untracked days from future dates. Arrow keys keep focus across months and stop at today. Release build had zero warnings or errors. Default, visual, gallery and timer-alarm suites passed on private desktops. All nine states rendered at 96, 120 and 144 DPI. Independent visual review passed after the revisions. Rendered DPI checks do not cover physical monitor changes. Next step is owner review before any push, merge or installation.
+
+**2026-12-15 18:23 +07:00** · Resumed from dea352b. Daily now rejects duplicate IDs, missing history and conflicting live dates before loading or importing. A damaged primary stays intact. Windows Release build and isolated default smoke passed, including five damaged fixtures.
 
 **Implementation · 2026-12-15** · Branch `feature/phase-8-habit-tracker` starts at the [approved design](docs/handoff/08-Brief-Phase8.md) (`5db0933`). Daily opens on Checklist. Habits, Month and the day inspector are read-only. Check in on Checklist or Today.
 
@@ -10,7 +12,7 @@ The optional Daily-only history stores local dates, counts and goals. The live d
 
 The Linux Release cross-build and isolated logic checks passed. The [Windows verification](https://github.com/phatfineart-lab/Dayframe/actions/runs/49526403206) passed all four suites on private desktops. Default includes migration and restart checks. Visual covers both check-in surfaces, rollover from the tray, failed writes, repeated restore and navigation. The branch-only workflow also runs the original visual suite at the approved baseline for comparison. It enables client-area animations on the disposable runner for the existing photo test, not on user machines.
 
-To repeat, use the [Windows runbook](docs/handoff/03-Runbook.md). Compare `phase8-{checklist,week,month,workout,partial,six-rows,empty,long-name}.png` with the references below. Check physical 125/150% DPI, keyboard focus and the native deletion prompt on a dedicated test desktop. The automated deletion test supplies the confirmation response.
+To repeat, use the [Windows runbook](docs/handoff/03-Runbook.md). Compare `phase8-{checklist,week,month,workout,partial,six-rows,empty,long-name,untracked}.png` with the references below. Check physical 125/150% DPI, keyboard focus and the native deletion prompt on a dedicated test desktop. The automated deletion test supplies the confirmation response.
 
 Open the [offline prototype](docs/handoff/concepts/phase8/Habit-Tracker.html) from the checkout. Use the [main flow](docs/handoff/concepts/phase8/overview.png) and [additional states](docs/handoff/concepts/phase8/progress.png) for visual comparison. Report test results and any pending Windows checks before review. Leave merging and deployment to the owner.
 

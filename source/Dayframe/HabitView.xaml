@@ -166,12 +166,13 @@
     </DataTemplate>
     <DataTemplate x:Key="CalendarCell">
       <Viewbox StretchDirection="DownOnly">
-        <Grid Width="23" Height="23">
-          <Ellipse Style="{StaticResource Mark}" Tag="{Binding State}"/>
+        <!-- Reserve the outer edge for selection, even when November needs six rows. -->
+        <Grid x:Name="DayFace" Width="26" Height="26" UseLayoutRounding="False">
+          <Ellipse Style="{StaticResource Mark}" Tag="{Binding State}" Margin="2"/>
+          <Border x:Name="UntrackedDash" Visibility="Collapsed" Background="#636F96" Width="6" Height="1.4"
+                  CornerRadius=".7" VerticalAlignment="Bottom" Margin="0,0,0,3"/>
           <TextBlock x:Name="Number" Text="{Binding Date.Day}" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-          <Ellipse x:Name="Selection" Visibility="Collapsed" Stroke="{DynamicResource AccentFill}" StrokeThickness="1.6" RenderTransformOrigin=".5,.5">
-            <Ellipse.RenderTransform><ScaleTransform ScaleX="1.23" ScaleY="1.23"/></Ellipse.RenderTransform>
-          </Ellipse>
+          <Ellipse x:Name="Selection" Visibility="Collapsed" Stroke="{DynamicResource AccentFill}" StrokeThickness="1.45"/>
         </Grid>
       </Viewbox>
       <DataTemplate.Triggers>
@@ -180,7 +181,14 @@
           <Setter TargetName="Number" Property="FontWeight" Value="SemiBold"/>
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="Future"><Setter TargetName="Number" Property="Foreground" Value="#637095"/></DataTrigger>
-        <DataTrigger Binding="{Binding State}" Value="NotTracked"><Setter TargetName="Number" Property="Foreground" Value="#637095"/></DataTrigger>
+        <DataTrigger Binding="{Binding Rows, RelativeSource={RelativeSource AncestorType=UniformGrid}}" Value="6">
+          <Setter TargetName="DayFace" Property="Width" Value="22"/>
+          <Setter TargetName="DayFace" Property="Height" Value="22"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="NotTracked">
+          <Setter TargetName="Number" Property="Foreground" Value="#505D80"/>
+          <Setter TargetName="UntrackedDash" Property="Visibility" Value="Visible"/>
+        </DataTrigger>
         <DataTrigger Binding="{Binding Today}" Value="True">
           <Setter TargetName="Number" Property="FontWeight" Value="Bold"/>
           <Setter TargetName="Number" Property="TextDecorations" Value="Underline"/>
@@ -317,7 +325,13 @@
           </Border>
           <UniformGrid Grid.Row="2" x:Name="CalendarDays" Columns="7"/>
           <Border Grid.Row="3" Margin="0,5,0,0" BorderThickness="0,1,0,0" BorderBrush="#BBFFFFFF" Padding="0,4,0,0">
-            <Control Template="{StaticResource Legend}" HorizontalAlignment="Center" Focusable="False"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Control Template="{StaticResource Legend}" Focusable="False"/>
+              <StackPanel x:Name="UntrackedKey" Orientation="Horizontal" Margin="13,0,0,0" Visibility="Collapsed">
+                <Border Background="#636F96" Width="7" Height="1.4" CornerRadius=".7" Margin="0,0,4,0"/>
+                <TextBlock Text="Not tracked" FontSize="10.5" Foreground="{StaticResource SoftCream}"/>
+              </StackPanel>
+            </StackPanel>
           </Border>
         </Grid>
       </Border>

@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -143,6 +144,16 @@ internal sealed class Phase8Ui(MainWindow window, AppState state, string library
         Expect(View, "Streak", "Best", "8 days", "12 days", "This month", "12/15", "Completed");
         CheckCalendar(31, 5, 1);
         await Capture("workout");
+        Click(Day(1));
+        PressDayKey(Key.Left);
+        Check(HasDayFocus(30) && View.MonthLabel.Text == "November", "Left lost focus across a month boundary.");
+        PressDayKey(Key.Right);
+        Check(HasDayFocus(1) && View.MonthLabel.Text == "This month", "Right did not return to December.");
+        PressDayKey(Key.Down);
+        Check(HasDayFocus(8), "Down did not advance one week.");
+        PressDayKey(Key.Down);
+        PressDayKey(Key.Right);
+        Check(HasDayFocus(15), "Arrow navigation entered a future date.");
         Click(Day(3));
         Check(View.SelectedDate.Text == "Thu, Dec 3" && View.SelectedResult.Text == "Missed" &&
               Day(3).IsTabStop && !Day(15).IsTabStop, "Selecting a past day did not update the calendar result.");
@@ -297,6 +308,9 @@ internal sealed class Phase8Ui(MainWindow window, AppState state, string library
         Click(row);
         Click(Day(14));
         Check(View.SelectedResult.Text == "Not tracked", "The day before creation was counted as a miss.");
+        Check(View.UntrackedKey.IsVisible && Visible<Border>(Day(14)).Any(b => b.Name == "UntrackedDash") &&
+              !Visible<Border>(Day(16)).Any(b => b.Name == "UntrackedDash"), "Untracked and future dates look identical.");
+        await Capture("untracked");
         Back();
         Click(window.HabitPeriodButton);
         Expect(Row(title), "0/1", "0%");
@@ -458,6 +472,9 @@ internal sealed class Phase8Ui(MainWindow window, AppState state, string library
               Inside(View.SelectedDate, View) && Inside(View.SelectedResult, View), $"Clipped {rows}-row calendar or date result.");
         for (int i = 0; i < days; i++)
         {
+            var face = Visible<Grid>(buttons[i]).Single(g => g.Name == "DayFace");
+            Check(Inside(face, buttons[i]), "Calendar marker escaped its hit area.");
+            if (rows == 6) Check(face.ActualHeight <= 22, "Six-row markers collide.");
             var point = buttons[i].TranslatePoint(new Point(), grid);
             int cell = firstColumn + i;
             Check(Math.Abs(point.X - cell % 7 * grid.ActualWidth / 7) <= 1 &&
@@ -487,6 +504,25 @@ internal sealed class Phase8Ui(MainWindow window, AppState state, string library
     private Button Day(int day) => View.CalendarDays.Children.OfType<Button>()
         .Single(b => b.IsVisible && b.Tag is DateOnly date && date.Day == day);
     private void Back() => Click(View.BackButton);
+
+    private bool HasDayFocus(int number)
+    {
+        var button = Day(number);
+        return button.IsTabStop && FocusManager.GetFocusedElement(FocusManager.GetFocusScope(button)) == button
+            && (!window.IsActive || button.IsKeyboardFocused);
+    }
+
+    private void PressDayKey(Key key)
+    {
+        var selected = View.CalendarDays.Children.OfType<Button>().Single(day => day.IsTabStop);
+        var args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), Environment.TickCount, key)
+        {
+            RoutedEvent = Keyboard.PreviewKeyDownEvent
+        };
+        selected.RaiseEvent(args);
+        window.UpdateLayout();
+        Check(args.Handled, $"Calendar ignored {key}.");
+    }
 
     private void Click(ButtonBase button)
     {
@@ -522,12 +558,17 @@ internal sealed class Phase8Ui(MainWindow window, AppState state, string library
         window.UpdateLayout();
         Check(window.ActualWidth == 420 && window.ActualHeight == 440 && Visible<RadioButton>(window.NavigationRail).Count() == 9,
             $"Wrong size or rail tab count for {name}.");
-        var bitmap = new RenderTargetBitmap(420, 440, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(window);
-        var png = new PngBitmapEncoder();
-        png.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream = File.Create(Path.Combine(output, $"phase8-{name}.png"));
-        png.Save(stream);
+        // Render at alternate pixel densities without changing Windows display settings.
+        foreach (var dpi in new[] { 96, 120, 144 })
+        {
+            var bitmap = new RenderTargetBitmap(420 * dpi / 96, 440 * dpi / 96, dpi, dpi, PixelFormats.Pbgra32);
+            bitmap.Render(window);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(bitmap));
+            var suffix = dpi == 96 ? "" : $"-{dpi}dpi";
+            using var stream = File.Create(Path.Combine(output, $"phase8-{name}{suffix}.png"));
+            png.Save(stream);
+        }
     }
 
     private static void Check(bool condition, string message)

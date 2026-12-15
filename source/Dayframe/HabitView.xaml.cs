@@ -264,7 +264,7 @@ public partial class HabitView : System.Windows.Controls.UserControl
 
     private static string StreakLabel(int count) => count == 1 ? "1 day" : $"{count} days";
 
-    private void RenderDetail(ChecklistTask task)
+    private void RenderDetail(ChecklistTask task, bool focusDay = false)
     {
         var month = MonthOf(_selected);
         var stats = HabitTracker.Month(task, month, _today);
@@ -281,9 +281,11 @@ public partial class HabitView : System.Windows.Controls.UserControl
         int count = DaysIn(month);
         CalendarDays.FirstColumn = ((int)month.DayOfWeek + 6) % 7;
         CalendarDays.Rows = (CalendarDays.FirstColumn + count + 6) / 7;
+        UntrackedKey.Visibility = Visibility.Collapsed;
         for (int i = 0; i < count; ++i)
         {
             var cell = Cell(task, month.AddDays(i));
+            if (cell.Value.State == HabitState.NotTracked) UntrackedKey.Visibility = Visibility.Visible;
             var button = new Button
             {
                 Tag = cell.Date, Content = cell, Style = (Style)FindResource("Bare"),
@@ -295,7 +297,7 @@ public partial class HabitView : System.Windows.Controls.UserControl
             button.Click += Day_Click;
             CalendarDays.Children.Add(button);
         }
-        SelectDay(_selected, restoreFocus);
+        SelectDay(_selected, focusDay || restoreFocus);
     }
 
     private void Day_Click(object sender, RoutedEventArgs e)
@@ -316,7 +318,8 @@ public partial class HabitView : System.Windows.Controls.UserControl
             SelectedResult.Text = (cell.Value.State == HabitState.Done ? "✓   Completed" : cell.Status)
                 + (cell.Value.Target > 1 ? cell.Count : "");
             SelectedResult.ToolTip = SelectedDate.ToolTip = cell.Description;
-            if (focus) button.Focus();
+            if (focus && !button.Focus())
+                FocusManager.SetFocusedElement(FocusManager.GetFocusScope(button), button);
         }
     }
 
@@ -329,12 +332,21 @@ public partial class HabitView : System.Windows.Controls.UserControl
             Back_Click(sender, e);
             return;
         }
-        if (!CalendarDays.IsKeyboardFocusWithin) return;
+        // Use the routed key's source. A private desktop or a deactivated window can
+        // retain a logical focus target without reporting native keyboard focus.
+        if (e.OriginalSource is not Button { Tag: DateOnly, IsTabStop: true } day ||
+            day.Parent != CalendarDays) return;
         int offset = e.Key switch { Key.Right => 1, Key.Left => -1, Key.Down => 7, Key.Up => -7, _ => 0 };
         if (offset == 0) return;
         e.Handled = true;
-        int day = _selected.Day + offset;
-        if (day >= 1 && day <= DaysIn(_selected) && _selected.AddDays(offset) <= _today)
-            SelectDay(_selected.AddDays(offset), true);
+        int target = _selected.DayNumber + offset;
+        if (target < 0 || target > _today.DayNumber) return;
+        var date = DateOnly.FromDayNumber(target);
+        if (MonthOf(date) == MonthOf(_selected)) SelectDay(date, true);
+        else if (offset < 0 ? DetailPrevious.IsEnabled : DetailNext.IsEnabled)
+        {
+            _selected = date;
+            RenderDetail(_detail!, focusDay: true);
+        }
     }
 }
