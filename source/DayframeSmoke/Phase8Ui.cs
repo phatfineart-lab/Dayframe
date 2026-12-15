@@ -49,6 +49,7 @@ internal sealed class Phase8Ui(MainWindow window, AppState state, string library
             save.Invoke(window, null); // Flush the tab preference before checking read-only navigation.
             await test.Concept();
             test.CheckIns();
+            test.Removal();
             await test.EmptyAndLongLists();
             save.Invoke(window, null);
             test.QuickAddAtMidnight();
@@ -67,7 +68,7 @@ internal sealed class Phase8Ui(MainWindow window, AppState state, string library
             window.SelectPage(original.SelectedTab);
             save.Invoke(window, null);
         }
-        Console.WriteLine("Phase 8 UI: compact week, month and calendars, empty and long lists, Checklist, Today, save rollback and midnight Quick Add passed.");
+        Console.WriteLine("Phase 8 UI: compact week, month and calendars, empty and long lists, Checklist, Today, deletion, save rollback and midnight Quick Add passed.");
     }
 
     private static List<ChecklistTask> ConceptTasks()
@@ -236,6 +237,25 @@ internal sealed class Phase8Ui(MainWindow window, AppState state, string library
         Back();
     }
 
+    private void Removal()
+    {
+        window.ChecklistSwitch.IsChecked = true;
+        var task = state.DailyTasks.First();
+        var original = JsonSerializer.Serialize(state.DailyTasks);
+        string prompt = "";
+        window.DeleteTask(task, message => { prompt = message; return false; });
+        Check(prompt.Contains(task.Title) && prompt.Contains("habit history") &&
+              JsonSerializer.Serialize(state.DailyTasks) == original && JsonSerializer.Serialize(Saved()) == original,
+            "Cancellation lost a habit or did not warn about its history.");
+        FailSave(() => window.DeleteTask(task, _ => true));
+        window.DeleteTask(task, _ => true);
+        Check(Saved().Select(t => t.Id).SequenceEqual(state.DailyTasks.Select(t => t.Id)) &&
+              Saved().Count == 5 && Saved().All(t => t.Id != task.Id), "Deleting one habit affected other tasks.");
+        Check(window.TryAddDailyTask(task.Title, task.Target, out var replacement, out _) &&
+              replacement!.Id != task.Id && replacement.Habit!.Days.Count == 0 && replacement.Count == 0 &&
+              Saved().Single(t => t.Title == Workout).Habit!.Days.Count > 0, "Recreating a habit inherited or erased history.");
+    }
+
     private void MoveWaterFirst(string id)
     {
         var grip = Visible<Thumb>(window.DailyList).Single(t => t.DataContext is ChecklistTask task && task.Id == id);
@@ -359,8 +379,12 @@ internal sealed class Phase8Ui(MainWindow window, AppState state, string library
         window.UpdateLayout();
         Week();
         CheckWeekDates();
+        var tick = typeof(MainWindow).GetMethod("TickReminders", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var previous = View.WeekSummary.Text;
         now = new DateTime(2027, 2, 28);
-        typeof(MainWindow).GetMethod("TickReminders", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, null);
+        FailSave(() => tick.Invoke(window, null));
+        Check(View.WeekSummary.Text == previous, "Failed rollover advanced the chart without saving the day.");
+        tick.Invoke(window, null);
         window.UpdateLayout();
         CheckWeekDates();
         Click(Row(Workout));

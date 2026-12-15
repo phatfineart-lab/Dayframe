@@ -55,6 +55,9 @@ public partial class MainWindow
     private bool IsOneTimeList => _currentTab == "Tasks";
     private List<ChecklistTask> CurrentTasks => IsOneTimeList ? _state.OneTimeTasks : _state.DailyTasks;
     internal Func<DateTime> DailyClock { get; set; } = () => DateTime.Now;
+    // If midnight could not be saved, keep the old chart and checklist on the same date as their counts.
+    private DateTime DailyDisplayDate => _state.DailyTasks.FirstOrDefault() is { Habit: not null } first
+        ? first.ProgressDate.Date : DailyClock().Date;
     private ChecklistTask? _editingDaily;
     private DateTime _dailyViewDate;
     private bool _syncingPreferences;
@@ -119,7 +122,7 @@ public partial class MainWindow
         HabitsSwitch.Checked += (_, _) =>
         {
             _dragGrip?.CancelDrag();
-            HabitPanel.Show(_state.DailyTasks, DateOnly.FromDateTime(DailyClock()), reset: true);
+            HabitPanel.Show(_state.DailyTasks, DateOnly.FromDateTime(DailyDisplayDate), reset: true);
             UpdateDailyMode();
         };
         HabitPeriodButton.Click += (_, _) => HabitPanel.TogglePeriod();
@@ -145,7 +148,7 @@ public partial class MainWindow
 
     private void RefreshDaily()
     {
-        _dailyViewDate = DailyClock().Date;
+        _dailyViewDate = DailyDisplayDate;
         var tasks = CurrentTasks;
         DailyList.ItemsSource = tasks;
         DailyList.Items.Refresh();
@@ -301,14 +304,16 @@ public partial class MainWindow
     private void DailyDelete_Click(object sender, RoutedEventArgs e) =>
         DeleteTask((ChecklistTask)((FrameworkElement)sender).DataContext);
 
-    private void DeleteTask(ChecklistTask task)
+    private void DeleteTask(ChecklistTask task) => DeleteTask(task, message =>
+        MessageBox.Show(this, message, "Remove task", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes);
+
+    internal void DeleteTask(ChecklistTask task, Func<string, bool> confirm)
     {
         var tasks = CurrentTasks;
         var index = tasks.IndexOf(task);
         if (index < 0) return;
         var warning = IsOneTimeList ? "" : "\nThis will also delete this task’s entire habit history.";
-        if (MessageBox.Show(this, $"Remove ‘{task.Title}’ from this list?{warning}", "Remove task",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (!confirm($"Remove ‘{task.Title}’ from this list?{warning}")) return;
         if (!IsOneTimeList)
         {
             if (HabitTracker.TryChange(tasks, DailyClock(), () => tasks.Remove(task), Save) && task == _editingDaily)
