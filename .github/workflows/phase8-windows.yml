@@ -1,0 +1,44 @@
+name: Phase 8 isolated Windows verification
+on:
+  push:
+    branches: [feature/phase-8-habit-tracker]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-2022
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build and run on private desktops
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'DayframeReview'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          dotnet build source/DayframeSmoke/DayframeSmoke.csproj -c Release
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          $exe = Resolve-Path '.\source\DayframeSmoke\bin\Release\net8.0-windows\DayframeSmoke.exe'
+          & $exe --check-isolation
+          if ($LASTEXITCODE) { throw 'No private desktop' }
+          $failures = @()
+          foreach ($suite in 'default','visual','gallery','timer-alarm') {
+            $parameters = @()
+            if ($suite -ne 'default') { $parameters = @("--$suite", (Join-Path $out $suite)) }
+            Write-Host "Suite: $suite"
+            & $exe @parameters
+            if ($LASTEXITCODE) { $failures += $suite }
+          }
+          if ($failures.Count) { throw "Failed: $failures" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: habit-captures
+          path: ${{ runner.temp }}/DayframeReview/visual/phase8-*.png
+          retention-days: 3
+          if-no-files-found: error
