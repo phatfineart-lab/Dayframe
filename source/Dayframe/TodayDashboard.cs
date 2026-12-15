@@ -215,6 +215,8 @@ public static class TodayBuilder
         foreach (var item in items)
         {
             if (item is null || !item.Enabled || item.Completed || item.SnoozeUntil > now) continue;
+            // Nothing left to act on once billing stops before the current renewal.
+            if (ReminderSchedule.RenewalsStopped(item)) continue;
 
             var attention = ReminderSchedule.NeedsAttention(item, now);
             var inWindow = ReminderSchedule.InRange(item, today, windowEnd)
@@ -224,7 +226,7 @@ public static class TodayBuilder
             if (!attention && inWindow.Count == 0) continue;
 
             var dueAt = item.DueAt;
-            var cancelAt = item.CancelAt;
+            var cancelAt = ReminderSchedule.ActiveCancelAt(item, now);
             var windowDue = inWindow.Where(e => !e.IsCancellation).OrderBy(e => e.At).FirstOrDefault();
             var windowCancel = inWindow.Where(e => e.IsCancellation).OrderBy(e => e.At).FirstOrDefault();
 

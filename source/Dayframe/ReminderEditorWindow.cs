@@ -141,6 +141,8 @@ public sealed class ReminderEditorWindow : Window
         UpdateAlerts();
         foreach (var box in new[] { _time, _every, _alertTime }) box.TextChanged += (_, _) => UpdateAlerts();
         foreach (var picker in new[] { _due, _cancel }) picker.SelectedDateChanged += (_, _) => UpdateAlerts();
+        // Pickers whose typed text is validated on Save keep a rejected entry rejected.
+        foreach (var picker in new[] { _due, _cancel, _billingDate }) DateEntryGuard.Attach(picker);
         foreach (var check in new[] { _onDue, _repeatOverdue, _notify, _blink, _relativeCancel }) check.Click += (_, _) => UpdateAlerts();
         Loaded += (_, _) => { if (item != null) _notes.Focus(); else _title.Focus(); };
     }

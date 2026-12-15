@@ -362,6 +362,7 @@ public partial class MainWindow
         item.OccurrenceIndex = 0;
         item.LastNotificationKey = "";
         ReminderSchedule.Normalize(item);
+        SubscriptionLedger.PrepareNew(item);
         _state.Reminders.Add(item);
         if (!SaveQuiet())
         {

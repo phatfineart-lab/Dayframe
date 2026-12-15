@@ -7,7 +7,7 @@ public enum SubscriptionEntryKind { Renew, CancelBy }
 
 public sealed record CurrencyTotal(string Currency, decimal Monthly, decimal Yearly, decimal DueSoon, int DueSoonCount, decimal Overdue, int OverdueCount, bool Estimated);
 public sealed record CostShare(string Title, decimal Monthly);
-public sealed record SubscriptionEntry(ReminderItem Item, SubscriptionEntryKind Kind, DateTime At, decimal? Amount, string Currency, int Period);
+public sealed record SubscriptionEntry(ReminderItem Item, SubscriptionEntryKind Kind, DateTime At, decimal? Amount, string Currency, int Period, int Count = 1);
 public sealed record PaymentRow(ReminderItem Item, ReminderRecord Record);
 public sealed record PaymentMonth(DateTime Month, IReadOnlyList<PaymentRow> Rows, IReadOnlyList<(string Currency, decimal Total)> Totals);
 
@@ -89,38 +89,65 @@ public static class SubscriptionLedger
             if (!totals.ContainsKey(currency)) totals[currency] = default;
             var t = totals[currency];
 
-            if (state == SubscriptionState.Active && item.Repeat != RepeatUnit.None)
+            if (state == SubscriptionState.Active)
             {
+                // A plan with no price is never treated as free, one-time charges included.
                 if (item.Amount == null) missing.Add(item);
-                else if (YearlyCost(item) is { } cost)
+                else if (item.Repeat != RepeatUnit.None)
                 {
-                    t.Y += cost.Yearly; t.M += MonthlyCost(item); t.Est |= cost.Estimated;
+                    try
+                    {
+                        if (YearlyCost(item) is { } cost) { t.Y += cost.Yearly; t.M += MonthlyCost(item); t.Est |= cost.Estimated; }
+                    }
+                    catch (OverflowException) { /* An amount too large to total is left out instead of breaking the dashboard. */ }
                 }
             }
 
-            // Unpaid periods from the original anchor: before today are overdue, [today, today + 30) are due soon.
+            // Periods are found by search, not by stepping, so long-unpaid plans are counted in full.
+            // Before today is overdue (one summarized row per plan); [today, today + 30) is due soon.
             // A trial is shown separately as a projected first charge and never counted here.
-            for (var period = item.OccurrenceIndex; state != SubscriptionState.Trial && period < item.OccurrenceIndex + 400; period++)
+            var first = item.OccurrenceIndex;
+            var stop = FirstPeriod(item, at => AlertPlan.BillingStopped(item, at));
+            if (state != SubscriptionState.Trial)
             {
-                var at = ReminderSchedule.Occurrence(item, period);
-                if (at == DateTime.MaxValue || AlertPlan.BillingStopped(item, at)) break;
-                var entry = new SubscriptionEntry(item, SubscriptionEntryKind.Renew, at, item.Amount, currency, period);
-                if (at >= end) { later.Add(entry); break; }
-                if (at < today)
+                var fromToday = Math.Min(FirstPeriod(item, at => at >= today), stop);
+                var fromEnd = Math.Min(FirstPeriod(item, at => at >= end), stop);
+                var owed = fromToday - first;
+                if (owed > 0)
                 {
-                    overdue.Add(entry);
-                    if (item.Amount is { } a) { t.Over += a; t.OverN++; }
+                    overdue.Add(new SubscriptionEntry(item, SubscriptionEntryKind.Renew, ReminderSchedule.Occurrence(item, first), item.Amount, currency, first, owed));
+                    t.OverN += owed;
+                    if (item.Amount is { } a) try { t.Over += a * owed; } catch (OverflowException) { }
                 }
-                else
+                for (var period = Math.Max(fromToday, first); period < fromEnd; period++)
                 {
-                    upcoming.Add(entry);
-                    if (item.Amount is { } a) { t.Due += a; t.DueN++; }
+                    upcoming.Add(new SubscriptionEntry(item, SubscriptionEntryKind.Renew, ReminderSchedule.Occurrence(item, period), item.Amount, currency, period));
+                    t.DueN++;
+                    if (item.Amount is { } a) try { t.Due += a; } catch (OverflowException) { }
                 }
-                if (item.Repeat == RepeatUnit.None) break;
+                if (fromEnd < stop && ReminderSchedule.Occurrence(item, fromEnd) is var next && next != DateTime.MaxValue)
+                    later.Add(new SubscriptionEntry(item, SubscriptionEntryKind.Renew, next, item.Amount, currency, fromEnd));
             }
-            // Cancellation deadlines are dates to act on, never money.
-            if (state is SubscriptionState.Active or SubscriptionState.Trial && item.CancelAt is { } cancel && cancel >= today && cancel < end)
-                upcoming.Add(new SubscriptionEntry(item, SubscriptionEntryKind.CancelBy, cancel, null, currency, item.OccurrenceIndex));
+            // Cancellation deadlines are dates to act on, never money, and match Calendar: a rolling deadline
+            // is listed for every period whose deadline falls in the window, even when its renewal falls after it.
+            if (state is SubscriptionState.Active or SubscriptionState.Trial)
+            {
+                if (item.FixedCancelAt != null)
+                {
+                    if (ReminderSchedule.ActiveCancelAt(item, now) is { } cancel && cancel >= today && cancel < end)
+                        upcoming.Add(new SubscriptionEntry(item, SubscriptionEntryKind.CancelBy, cancel, null, currency, first));
+                }
+                else if (item.CancelBeforeDays is { } days)
+                {
+                    for (var period = Math.Max(first, FirstPeriod(item, at => at.AddDays(-days) >= today)); period < stop; period++)
+                    {
+                        var at = ReminderSchedule.Occurrence(item, period);
+                        if (at == DateTime.MaxValue || at.AddDays(-days) >= end) break;
+                        upcoming.Add(new SubscriptionEntry(item, SubscriptionEntryKind.CancelBy, at.AddDays(-days), null, currency, period));
+                        if (item.Repeat == RepeatUnit.None) break;
+                    }
+                }
+            }
             totals[currency] = t;
         }
 
@@ -175,6 +202,26 @@ public static class SubscriptionLedger
         item.LastNotificationKey = "";
         if (item.Repeat == RepeatUnit.None) item.Completed = true;
         else item.OccurrenceIndex++;
+    }
+
+    /// <summary>First unpaid period whose date satisfies a condition that, once true, stays true for later periods.
+    /// Returns the end of the searchable range when none does.</summary>
+    private static int FirstPeriod(ReminderItem item, Func<DateTime, bool> reached)
+    {
+        var low = item.OccurrenceIndex;
+        var high = item.Repeat == RepeatUnit.None ? low + 1 : low + 4_000_000;
+        while (low < high)
+        {
+            var middle = low + (high - low) / 2;
+            if (reached(ReminderSchedule.Occurrence(item, middle))) high = middle; else low = middle + 1;
+        }
+        return low;
+    }
+
+    /// <summary>New subscriptions record their billing explicitly, so pausing reminders later never changes totals.</summary>
+    public static void PrepareNew(ReminderItem item)
+    {
+        if (item.Kind == ReminderKind.Subscription && item.BillingStatus == null) item.BillingStatus = BillingStatus.Active;
     }
 
     public static void SetBilling(ReminderItem item, BillingStatus status, DateTime? from)

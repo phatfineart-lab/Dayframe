@@ -88,6 +88,7 @@ internal static class Program
         Phase6Checks.Logic();
         Phase7Checks.AlertLogic();
         Phase7Checks.SubscriptionLogic();
+        Phase7Checks.QaRegressions();
         TimerAlarmChecks.Logic();
         TimerPersistenceChecks.Logic();
         MusicChecks.Logic();

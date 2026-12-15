@@ -139,7 +139,7 @@ public partial class ReminderWorkspace
             .GroupBy(e => e.Item).Select(g => (Item: g.Key, First: g.OrderBy(e => e.At).First(), Renew: g.Where(e => e.Kind == SubscriptionEntryKind.Renew).OrderBy(e => e.At).FirstOrDefault()))
             .OrderBy(r => r.First.At).ToList();
         var maxRows = tall ? 6 : 3;
-        var header = new DockPanel { Margin = new Thickness(2, 8, 2, 4) };
+        var header = new DockPanel { Margin = new Thickness(2, 7, 2, 4) };
         if (rows.Count > maxRows)
         {
             var all = Link($"View all (+{rows.Count - maxRows}) ›", () => { _subTab = "Upcoming"; RenderSubscriptions(); });
@@ -149,7 +149,11 @@ public partial class ReminderWorkspace
         SubscriptionContent.Children.Add(header);
         foreach (var row in rows.Take(maxRows)) SubscriptionContent.Children.Add(PlanRow(row.Item, row.Renew, now));
         if (summary.Cancelled.Count > 0)
-            SubscriptionContent.Children.Add(Small($"Cancelled or paused: {string.Join(", ", summary.Cancelled.Select(c => c.Title))}", 10.5, "Muted"));
+        {
+            var stopped = Small($"Cancelled or paused: {string.Join(", ", summary.Cancelled.Select(c => c.Title))}", 10.5, "Muted");
+            stopped.TextWrapping = TextWrapping.Wrap;
+            SubscriptionContent.Children.Add(stopped);
+        }
     }
 
     private UIElement Figure(string label, decimal value, string currency, bool estimated)
@@ -223,7 +227,8 @@ public partial class ReminderWorkspace
 
     private UIElement DueLine(string label, decimal amount, string currency, int count, bool danger, bool separator)
     {
-        var line = new DockPanel { Margin = new Thickness(0, separator ? 6 : 2, 0, 0) };
+        // With a separator the border carries the spacing above the line.
+        var line = new DockPanel { Margin = new Thickness(0, separator ? 0 : 2, 0, 0) };
         var right = new StackPanel { Orientation = Orientation.Horizontal };
         DockPanel.SetDock(right, Dock.Right);
         right.Children.Add(Small($"{SubscriptionLedger.Money(amount, currency)} {currency}", 12.5, danger ? "ErrorText" : "Cream", FontWeights.Bold));
@@ -241,7 +246,8 @@ public partial class ReminderWorkspace
         if (action is { } a) { var link = Link(a.Label, a.Action); DockPanel.SetDock(link, Dock.Right); line.Children.Add(link); }
         if (tail != null) { var t = Small(tail, 9.8, "Muted"); t.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(t, Dock.Right); line.Children.Add(t); }
         DockPanel.SetDock(marker, Dock.Left); line.Children.Add(marker);
-        var body = Small(text, 10.5); body.TextTrimming = TextTrimming.CharacterEllipsis; body.VerticalAlignment = VerticalAlignment.Center; body.Margin = new Thickness(6, 0, 6, 0); body.ToolTip = text;
+        // Wraps instead of trimming: the end of a note ("not counted", "projected") is the part that matters.
+        var body = Small(text, 10.5); body.TextWrapping = TextWrapping.Wrap; body.VerticalAlignment = VerticalAlignment.Center; body.Margin = new Thickness(6, 2, 6, 2); body.ToolTip = text;
         line.Children.Add(body);
         return line;
     }
@@ -255,9 +261,10 @@ public partial class ReminderWorkspace
         var icon = KindIcon(item.Kind, 16); icon.Margin = new Thickness(0, 0, 7, 0); grid.Children.Add(icon);
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         var title = Small(item.Title, 11.5, "Cream", FontWeights.SemiBold); title.TextTrimming = TextTrimming.CharacterEllipsis; text.Children.Add(title);
-        var cancelSoon = item.CancelAt is { } cancel && cancel >= now.Date && (renew == null || cancel <= renew.At) && SubscriptionLedger.StateOf(item, now) is SubscriptionState.Active or SubscriptionState.Trial;
-        var renewText = renew == null ? "" : (renew.At < now.Date ? $"Overdue since {renew.At:dd MMM}" : $"Renews {renew.At:ddd dd MMM}");
-        var detail = cancelSoon ? $"Cancel by {item.CancelAt:ddd dd MMM}" + (renew != null ? $" · renews {renew.At:dd MMM}" : "")
+        var activeCancel = ReminderSchedule.ActiveCancelAt(item, now);
+        var cancelSoon = activeCancel is { } cancel && (renew == null || cancel <= renew.At) && SubscriptionLedger.StateOf(item, now) is SubscriptionState.Active or SubscriptionState.Trial;
+        var renewText = renew == null ? "" : (renew.At < now.Date ? $"Overdue since {renew.At:dd MMM}" + (renew.Count > 1 ? $" · {renew.Count} periods" : "") : $"Renews {renew.At:ddd dd MMM}");
+        var detail = cancelSoon ? $"Cancel by {activeCancel:ddd dd MMM}" + (renew != null ? $" · renews {renew.At:dd MMM}" : "")
             : renewText + (renew == null ? "" : $" · {RepeatShort(item)}");
         var second = Small(detail, 10, cancelSoon ? "Cream" : renew != null && renew.At < now.Date ? "ErrorText" : "Muted", cancelSoon ? FontWeights.SemiBold : FontWeights.Normal);
         if (cancelSoon) second.Foreground = Hex("#8E410C");
@@ -339,7 +346,7 @@ public partial class ReminderWorkspace
         var top = new DockPanel();
         if (entry.Kind == SubscriptionEntryKind.Renew)
         {
-            var amount = Small(entry.Amount is { } a ? $"{SubscriptionLedger.Money(a, entry.Currency)} {entry.Currency}" : "Amount missing", 11, entry.Amount == null ? "Muted" : "Cream", FontWeights.SemiBold);
+            var amount = Small(entry.Amount is { } a ? $"{SubscriptionLedger.Money(SafeTimes(a, entry.Count), entry.Currency)} {entry.Currency}" : "Amount missing", 11, entry.Amount == null ? "Muted" : "Cream", FontWeights.SemiBold);
             DockPanel.SetDock(amount, Dock.Right); top.Children.Add(amount);
         }
         var title = Small(item.Title, 11.5, "Cream", FontWeights.SemiBold); title.TextTrimming = TextTrimming.CharacterEllipsis; top.Children.Add(title);
@@ -349,7 +356,8 @@ public partial class ReminderWorkspace
             ? Pill("Cancel by", "#FEE8CE", "#8E410C", "#D69354")
             : overdue ? Pill("Overdue", "#F5D5E5", "#8F3155", "#B67D98") : Pill("Renew", "#EDE6FC", "#514D91", "#BEB2E6"));
         var detail = entry.Kind == SubscriptionEntryKind.CancelBy
-            ? $"{entry.At:HH:mm} · before the {item.DueAt:dd MMM} renewal"
+            ? $"{entry.At:HH:mm} · before the {ReminderSchedule.Occurrence(item, entry.Period):dd MMM} renewal"
+            : entry.Count > 1 ? $"{entry.Count} unpaid periods from {entry.At:dd MMM yy}"
             : $"{entry.At:HH:mm}" + (item.Repeat is RepeatUnit.Yearly ? " · yearly" : "");
         var d = Small("  " + detail, 10, "Muted"); d.TextTrimming = TextTrimming.CharacterEllipsis; second.Children.Add(d);
         text.Children.Add(second);
@@ -402,7 +410,12 @@ public partial class ReminderWorkspace
                 SubscriptionContent.Children.Add(new Border { Background = Hex("#82FFFFFF"), BorderBrush = Hex("#B8FFFFFF"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 0, 3), Child = grid });
             }
         }
-        if (months.Count > 0) SubscriptionContent.Children.Add(Small("Only payments you confirm appear here. Projected charges stay in Upcoming.", 10.5, "Muted"));
+        if (months.Count > 0)
+        {
+            var footer = Small("Only payments you confirm appear here. Projected charges stay in Upcoming.", 10.5, "Muted");
+            footer.TextWrapping = TextWrapping.Wrap; footer.Margin = new Thickness(2, 2, 2, 0);
+            SubscriptionContent.Children.Add(footer);
+        }
     }
 
     // ---- Inline confirmations ----
@@ -416,7 +429,7 @@ public partial class ReminderWorkspace
         var amountRow = new DockPanel(); DockPanel.SetDock(currency, Dock.Right); amountRow.Children.Add(currency); amountRow.Children.Add(amount);
         body.Children.Add(DialogField("Amount paid", amountRow));
         var date = new DatePicker { Style = (Style)FindResource("GlassDatePicker"), Height = 30, SelectedDate = DateTime.Today, SelectedDateFormat = DatePickerFormat.Short, DisplayDateStart = new DateTime(1900, 1, 1), DisplayDateEnd = DateTime.Today };
-        AutomationProperties.SetName(date, "Paid on");
+        AutomationProperties.SetName(date, "Paid on"); DateEntryGuard.Attach(date);
         body.Children.Add(DialogField("Paid on", date));
         var next = item.Repeat == RepeatUnit.None ? "This one-time charge will be marked done." : $"Next renewal stays {ReminderSchedule.Occurrence(item, item.OccurrenceIndex + 1):ddd dd MMM yyyy}.";
         body.Children.Add(Hint($"{next} The plan price doesn’t change. Recorded in History as confirmed."));
@@ -443,7 +456,7 @@ public partial class ReminderWorkspace
         var body = DialogBody($"Mark {item.Title} as cancelled", "");
         var from = item.CancelAt is { } cancel && cancel.Date >= DateTime.Today ? cancel.Date : DateTime.Today;
         var date = new DatePicker { Style = (Style)FindResource("GlassDatePicker"), Height = 30, SelectedDate = from, SelectedDateFormat = DatePickerFormat.Short, DisplayDateStart = new DateTime(1900, 1, 1), DisplayDateEnd = new DateTime(2099, 12, 31) };
-        AutomationProperties.SetName(date, "Billing stops on");
+        AutomationProperties.SetName(date, "Billing stops on"); DateEntryGuard.Attach(date);
         body.Children.Add(DialogField("Billing stops on", date));
         body.Children.Add(Hint("Renewals from this date leave totals and Upcoming, and their alerts stop. Payment history stays. Dayframe doesn’t contact the provider."));
         var error = Small("", 11, "ErrorText"); body.Children.Add(error);
@@ -540,6 +553,8 @@ public partial class ReminderWorkspace
     private void HideToast(object? sender, EventArgs e) { _toastTimer.Stop(); SubscriptionToast.Visibility = Visibility.Collapsed; }
 
     // ---- Small building blocks ----
+
+    private static decimal SafeTimes(decimal amount, int count) { try { return amount * count; } catch (OverflowException) { return decimal.MaxValue; } }
 
     private TextBlock Small(string text, double size, string color = "Cream", FontWeight? weight = null) =>
         new() { Text = text, FontSize = size, Foreground = Color(color), FontWeight = weight ?? FontWeights.Normal, TextWrapping = TextWrapping.NoWrap };

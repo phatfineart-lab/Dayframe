@@ -90,7 +90,7 @@
     </StackPanel>
     <ScrollViewer x:Name="ReminderScroller" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="ReminderCards"/></ScrollViewer>
    </Grid>
-   <Grid x:Name="SubscriptionPage" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <Grid x:Name="SubscriptionPage" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
      <Button x:Name="OverviewTab" Content="Overview" Tag="Overview" Click="SubTab_Click" Style="{StaticResource ChipButton}" Padding="11,3" Margin="0,0,7,0" Height="28"/>
      <Button x:Name="UpcomingTab" Tag="Upcoming" Click="SubTab_Click" Style="{StaticResource ChipButton}" Padding="11,3" Margin="0,0,7,0" Height="28">
@@ -102,9 +102,10 @@
      <Button x:Name="HistoryTab" Content="History" Tag="History" Click="SubTab_Click" Style="{StaticResource ChipButton}" Padding="11,3" Height="28"/>
     </StackPanel>
     <ScrollViewer x:Name="SubscriptionScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="SubscriptionContent" Margin="0,0,3,0"/></ScrollViewer>
-    <Border x:Name="SubscriptionToast" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Bottom" Margin="0,0,0,4" Padding="10,7" CornerRadius="12" Background="#EBFFFFFF" BorderBrush="White" BorderThickness="1" Panel.ZIndex="5">
+    <!-- Its own row: the list shrinks while a toast shows instead of being covered by it -->
+    <Border x:Name="SubscriptionToast" Grid.Row="2" Visibility="Collapsed" Margin="0,6,0,4" Padding="10,7" CornerRadius="12" Background="#EBFFFFFF" BorderBrush="White" BorderThickness="1" Panel.ZIndex="5">
      <Border.Effect><DropShadowEffect Color="#2A325C" BlurRadius="14" ShadowDepth="2" Opacity=".22"/></Border.Effect>
-     <TextBlock x:Name="SubscriptionToastText" FontSize="11" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="SubscriptionToastText" FontSize="11" TextWrapping="Wrap"/>
     </Border>
    </Grid>
    <!-- Small confirmations (Mark paid, Mark cancelled) stay inside the widget -->

@@ -109,16 +109,10 @@ public static class AlertPlan
         if (item.MileageDue) list.Add(new(DeadlineKind.Mileage, DateTime.MinValue, item.NextServiceKm));
         var due = item.DueAt;
         if (due != DateTime.MaxValue && !BillingStopped(item, due)) list.Add(new(DeadlineKind.Due, due, item.OccurrenceIndex));
-        // A cancellation deadline stays actionable until the end of its local day.
-        if (item.FixedCancelAt is { } fixedAt)
-        {
-            if (now < fixedAt.Date.AddDays(1) && !BillingStopped(item, fixedAt.AddDays(-1))) list.Add(new(DeadlineKind.CancelBy, fixedAt, null));
-        }
-        else if (item.CancelBeforeDays is { } days && due != DateTime.MaxValue)
-        {
-            var cancel = due.AddDays(-days);
-            if (now < cancel.Date.AddDays(1) && !BillingStopped(item, cancel)) list.Add(new(DeadlineKind.CancelBefore, cancel, item.OccurrenceIndex));
-        }
+        // Same rule as status, Today and Calendar: a deadline lasts until the end of its local day,
+        // and a plan already marked cancelled has no cancellation deadline to alert about.
+        if (ReminderSchedule.ActiveCancelAt(item, now) is { } cancel && (item.FixedCancelAt != null || due != DateTime.MaxValue))
+            list.Add(item.FixedCancelAt != null ? new(DeadlineKind.CancelBy, cancel, null) : new(DeadlineKind.CancelBefore, cancel, item.OccurrenceIndex));
         return list;
     }
 

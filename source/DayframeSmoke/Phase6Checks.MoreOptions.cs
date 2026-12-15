@@ -37,6 +37,8 @@ internal static partial class Phase6Checks
         }
         string Banner(QuickAddWindow q) => ((TextBlock)q.FindName("ErrorText")).Text;
         ComboBox Time(QuickAddWindow q) => (ComboBox)q.FindName("ReminderTimeBox");
+        // Runs everything already queued on the UI thread, including the picker's deferred work.
+        void Flush() => window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
         // Opens the editor through the real button; the callback runs while the modal dialog is up.
         bool WithEditor(QuickAddWindow q, Action<ReminderEditorWindow> act)
@@ -116,6 +118,46 @@ internal static partial class Phase6Checks
         picker.SelectedDate = null;
         picker.SelectedDate = due;
         Check(Saved() == baseline, "Invalid Quick Add input created a reminder.");
+        q.Close();
+
+        // B (Windows QA): the picker commits typed text on focus loss or Enter and used to restore the previous date.
+        // Each button alone on a fresh window, then the full chain, all with the picker's own commit applied.
+        DatePicker TypeDate(QuickAddWindow w, string text)
+        {
+            var p = (DatePicker)w.FindName("ReminderDatePicker");
+            p.ApplyTemplate();
+            ((TextBox)p.Template.FindName("PART_TextBox", p)).Text = text;
+            // Same path as focus loss and Enter inside DatePicker.
+            typeof(DatePicker).GetMethod("SetSelectedDate", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(p, null);
+            Flush();
+            return p;
+        }
+        bool StillRejected(DatePicker p) => p.SelectedDate == null && p.Text == "45/45/2026";
+        q = Open("QA bad date add");
+        var typed = TypeDate(q, "45/45/2026");
+        Check(StillRejected(typed), $"The picker restored a date after rejecting typed text ({typed.SelectedDate:d}, '{typed.Text}').");
+        Check(!q.Submit() && Banner(q).Contains("valid due date"), "Add reminder accepted a rejected date.");
+        Flush();
+        Check(StillRejected(typed) && !q.Submit() && Banner(q).Contains("valid due date"), "A second Add reminder accepted the rejected date.");
+        q.Close();
+        q = Open("QA bad date more");
+        typed = TypeDate(q, "45/45/2026");
+        Check(!WithEditor(q, _ => { }) && Banner(q).Contains("valid due date") && StillRejected(typed), "More options opened with a rejected date.");
+        q.Close();
+        q = Open("QA bad date chain");
+        typed = TypeDate(q, "45/45/2026");
+        Check(!q.Submit() && Banner(q).Contains("valid due date"), "Chain: Add reminder accepted a rejected date.");
+        Flush();
+        Check(!WithEditor(q, _ => { }) && Banner(q).Contains("valid due date") && StillRejected(typed), "Chain: More options reopened the previous date after Add reminder.");
+        Check(!q.Submit() && StillRejected(typed), "Chain: Add reminder accepted the rejected date after More options.");
+        TypeDate(q, "");
+        Check(!q.Submit() && Banner(q).Contains("valid due date") && !WithEditor(q, _ => { }), "An empty typed date was accepted.");
+        typed.SelectedDate = due;
+        Flush();
+        Check(typed.SelectedDate == due && q.Submit() && SavedNamed("QA bad date chain").DueAt == due.AddHours(10.5), "Picking a valid date after a rejected one did not save it.");
+        Check(Saved() == baseline + 1, "Rejected dates created a reminder.");
+        baseline = Saved();
+        q = Open("QA invalid");
 
         // B: a missing name may continue into the editor; explicit 00:00 and 10:30 pass through intact.
         ((TextBox)q.FindName("TitleBox")).Text = "";
@@ -132,7 +174,7 @@ internal static partial class Phase6Checks
 
         // A1: failed write after More options, then retry with Add reminder; the name changed in the editor.
         q = Open("QA invoice");
-        var opened = FailedWrite(() => WithEditor(q, e => FillAdvanced(e, rename: "QA invoice renamed")));
+        var opened = FailedWrite(() => WithEditor(q, e => { FillAdvanced(e, rename: "QA invoice renamed"); Save(e); }));
         Check(opened && Saved() == baseline && live.Reminders.All(r => r.Title != "QA invoice renamed"), "Failed write created or kept a reminder.");
         Check(ReferenceEquals(window.ActiveQuickAdd, q) && Banner(q).Contains("nothing was added"), "Failed write closed Quick Add or showed a misleading message.");
         Check(((Border)q.FindName("KeptBanner")).Visibility == Visibility.Visible && !((ComboBox)q.FindName("ReminderKindBox")).IsEnabled,
@@ -146,7 +188,7 @@ internal static partial class Phase6Checks
 
         // A2: failed write, then reopen More options; the editor shows the kept fields and saves them.
         q = Open("QA second");
-        Check(FailedWrite(() => WithEditor(q, e => FillAdvanced(e))) && Saved() == baseline + 1, "Second failed write created a reminder.");
+        Check(FailedWrite(() => WithEditor(q, e => { FillAdvanced(e); Save(e); })) && Saved() == baseline + 1, "Second failed write created a reminder.");
         EditorView? reopened = null;
         Check(WithEditor(q, e => { reopened = Read(e); Save(e); }), "More options did not reopen after the write failure.");
         Check(reopened is { Amount: "123000", Currency: "USD", Notes: "Keep this note", Time: "10:30", Notify: false, Blink: false },
@@ -156,7 +198,7 @@ internal static partial class Phase6Checks
 
         // A3: failed write, reopen and cancel the editor, then cancel Quick Add; nothing is saved.
         q = Open("QA cancelled");
-        Check(FailedWrite(() => WithEditor(q, e => FillAdvanced(e))), "Editor did not open for the cancel case.");
+        Check(FailedWrite(() => WithEditor(q, e => { FillAdvanced(e); Save(e); })), "Editor did not open for the cancel case.");
         Check(WithEditor(q, _ => { }) && ((Border)q.FindName("KeptBanner")).Visibility == Visibility.Visible, "Cancelling the editor discarded the kept fields.");
         q.Close();
         Check(Saved() == baseline + 2 && live.Reminders.All(r => r.Title != "QA cancelled"), "Cancelling after a write failure created a reminder.");

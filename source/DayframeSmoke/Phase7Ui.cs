@@ -1,6 +1,7 @@
 using Dayframe;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -33,6 +34,25 @@ internal static partial class Phase7Checks
         string.Join("\n", Descendants<TextBlock>(root).Where(t => t.IsVisible).Select(t => string.IsNullOrEmpty(t.Text) ? new System.Windows.Documents.TextRange(t.ContentStart, t.ContentEnd).Text : t.Text));
 
     private static void Click(ButtonBase button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+    /// <summary>True when a single-run text block shows less than its text: wider than the slot its parent gave it
+    /// on one line (trimmed or clipped), or taller than that slot when wrapped.</summary>
+    private static bool Clipped(TextBlock text)
+    {
+        if (!text.IsVisible || string.IsNullOrEmpty(text.Text) || text.Inlines.Count > 1) return false;
+        // ActualWidth can report the full text while the layout clip hides the end, so compare with the slot.
+        var slot = LayoutInformation.GetLayoutSlot(text);
+        var width = slot.Width - text.Margin.Left - text.Margin.Right;
+        var height = slot.Height - text.Margin.Top - text.Margin.Bottom;
+        var probe = new TextBlock { Text = text.Text, FontSize = text.FontSize, FontWeight = text.FontWeight, FontFamily = text.FontFamily, FontStyle = text.FontStyle, TextWrapping = text.TextWrapping };
+        if (text.TextWrapping == TextWrapping.NoWrap)
+        {
+            probe.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return probe.DesiredSize.Width > width + 0.5;
+        }
+        probe.Measure(new Size(Math.Max(0, width), double.PositiveInfinity));
+        return probe.DesiredSize.Height > height + 0.5;
+    }
 
     private static async Task Capture(Window window, string? folder, string name)
     {
@@ -147,6 +167,72 @@ internal static partial class Phase7Checks
             window.UpdateLayout();
             Check(AllText(content).Contains(Money(400_000m, "VND")), "Overview still counts the cancelled plan.");
 
+            // Windows QA: the confirmation toast sits under the list instead of covering it.
+            var toast = (Border)ws.FindName("SubscriptionToast");
+            Check(toast.IsVisible && toast.TranslatePoint(new Point(0, 0), scroller).Y >= scroller.ActualHeight - 0.5, "The toast covers the subscription list.");
+            Check(window.Width == 420 && window.Height == 440, "The toast changed the window size.");
+            await Capture(window, captureDir, "after-cancel.png");
+
+            // Windows QA: the cancelled card shows when billing stops, never Cancel by or the 20 Dec renewal.
+            ((RadioButton)ws.FindName("RemindersSwitch")).IsChecked = true;
+            window.UpdateLayout();
+            var studioCard = Descendants<FrameworkElement>((Panel)ws.FindName("ReminderCards")).First(f => f.ContextMenu != null && AllText(f).Contains("Studio"));
+            var studioText = AllText(studioCard);
+            Check(!studioText.Contains("Cancel by") && !studioText.Contains("Renews") && studioText.Contains("No more renewals") &&
+                  studioText.Contains("Cancels " + today.AddDays(3).ToString("dd MMM", CultureInfo.CurrentCulture)),
+                $"Cancelled Studio card still shows Cancel by or a renewal: {studioText}");
+            await Capture(window, captureDir, "after-cancel-card.png");
+
+            // Windows QA: a subscription made in Quick Add keeps its billing through Pause / Resume reminders and a reload.
+            var quick = window.OpenQuickAdd(fromHotkey: false);
+            ((RadioButton)quick.FindName("ReminderMode")).IsChecked = true;
+            ((TextBox)quick.FindName("TitleBox")).Text = "New subscription";
+            ((ComboBox)quick.FindName("ReminderKindBox")).SelectedValue = ReminderKind.Subscription;
+            ((DatePicker)quick.FindName("ReminderDatePicker")).SelectedDate = today.AddDays(6);
+            ((ComboBox)quick.FindName("ReminderTimeBox")).Text = "09:00";
+            Check(quick.Submit(), "Quick Add did not create the subscription.");
+            var created = live.Reminders.Single(r => r.Title == "New subscription");
+            Check(created.BillingStatus == BillingStatus.Active && store.Load().Reminders.Single(r => r.Title == "New subscription").BillingStatus == BillingStatus.Active,
+                "A new subscription was saved with unknown billing.");
+            created.Amount = 20m; created.Currency = "USD";
+            save.Invoke(window, null);
+            CurrencyTotal Usd(System.Collections.Generic.IEnumerable<ReminderItem> items) => SubscriptionLedger.Build(items, DateTime.Now).Totals.Single(t => t.Currency == "USD");
+            var before = Usd(live.Reminders);
+            Check(before.Monthly == 30m && before.Yearly == 360m, $"New subscription not counted: {before}.");
+            void Toggle(string label)
+            {
+                ws.Refresh(); window.UpdateLayout();
+                var card = Descendants<FrameworkElement>((Panel)ws.FindName("ReminderCards")).First(f => f.ContextMenu != null && AllText(f).Contains("New subscription"));
+                var option = card.ContextMenu.Items.OfType<MenuItem>().Single(m => Equals(m.Header, label));
+                option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            }
+            Toggle("Pause reminders");
+            var paused = store.Load().Reminders.Single(r => r.Title == "New subscription");
+            Check(!paused.Enabled && paused.BillingStatus == BillingStatus.Active && SubscriptionLedger.StateOf(paused, DateTime.Now) == SubscriptionState.Active,
+                "Pause reminders changed the billing of a new subscription.");
+            Check(Usd(live.Reminders) == before && Usd(store.Load().Reminders) == before, "Pause reminders changed the monthly or yearly total.");
+            Check(SubscriptionLedger.Build(store.Load().Reminders, DateTime.Now).NeedsConfirmation.Count == 0, "A paused new subscription asked for confirmation.");
+            Toggle("Resume reminders");
+            var resumed = store.Load().Reminders.Single(r => r.Title == "New subscription");
+            Check(resumed.Enabled && resumed.BillingStatus == BillingStatus.Active && Usd(store.Load().Reminders) == before, "Resume reminders changed billing or totals.");
+            live.Reminders.RemoveAll(r => r.Title == "New subscription");
+
+            // Windows QA: an older plan paused before Phase 7 still needs confirmation (D3), and its note is not cut off.
+            live.Reminders.Add(new ReminderItem { Title = "Design suite from 2025", Kind = ReminderKind.Subscription, Amount = 450_000m, Currency = "VND", Repeat = RepeatUnit.Monthly, ScheduleStart = today.AddDays(12).AddHours(9), Enabled = false });
+            save.Invoke(window, null);
+            ws.ShowSubscriptions("Overview");
+            window.UpdateLayout();
+            var noteText = Descendants<TextBlock>(content).Single(t => t.Text.StartsWith("Needs confirmation", StringComparison.Ordinal));
+            Check(noteText.Text.EndsWith("not counted", StringComparison.Ordinal) && !Clipped(noteText), $"Needs confirmation note is cut off: {noteText.Text}");
+            await Capture(window, captureDir, "phase7-subscriptions-needs-confirmation.png");
+            live.Reminders.RemoveAll(r => r.Title == "Design suite from 2025");
+            save.Invoke(window, null);
+            Click((Button)ws.FindName("HistoryTab"));
+            window.UpdateLayout();
+            var cut = Descendants<TextBlock>(content).Where(Clipped).Select(t => t.Text).ToList();
+            Check(cut.Count == 0, "History text is cut off: " + string.Join(" | ", cut));
+            Click((Button)ws.FindName("OverviewTab"));
+
             // Backup and restore keep billing, history and alert checkpoints.
             var zip = Path.Combine(store.Root, "phase7-backup.zip");
             window.ExportBackup(zip);
@@ -170,6 +256,17 @@ internal static partial class Phase7Checks
             form.ScrollToVerticalOffset(form.VerticalOffset + 120);
             Check(Field<StackPanel>(editor, "_preview").Children.Count == 5, "Preview did not list three alerts and the due moment.");
             await Capture(editor, captureDir, "phase7-editor-alerts.png");
+            // Windows QA: the preview after scrolling shows every moment, the due date and Save as preset together.
+            var presetLink = Field<Button>(editor, "_presetLink");
+            presetLink.BringIntoView();
+            editor.UpdateLayout();
+            bool InView(FrameworkElement element)
+            {
+                var top = element.TranslatePoint(new Point(0, 0), form).Y;
+                return top >= -0.5 && top + element.ActualHeight <= form.ViewportHeight + 0.5;
+            }
+            Check(InView(Field<StackPanel>(editor, "_preview")) && InView(presetLink), "Scrolled Alerts preview does not show the full preview and the preset button.");
+            await Capture(editor, captureDir, "phase7-preview-extra.png");
             Field<TextBox>(editor, "_addDay").Text = "14";
             Click(Descendants<Button>(editor).Single(b => Equals(b.Content, "+ Add day")));
             Check(Field<List<int>>(editor, "_days").SequenceEqual([14, 7, 3, 1]), "Adding an alert day failed.");
@@ -203,6 +300,6 @@ internal static partial class Phase7Checks
             save.Invoke(window, null);
             window.SelectPage("Today");
         }
-        Console.WriteLine("Phase 7 UI: Reminders/Subscriptions switch at 420 × 440, Overview, Upcoming, Mark paid, History, cancel, backup, Alerts editor, Classic switch and empty state passed.");
+        Console.WriteLine("Phase 7 UI: Reminders/Subscriptions switch at 420 × 440, Overview, Upcoming, Mark paid, History, cancel card and toast, Quick Add pause billing, needs confirmation, backup, Alerts editor and scrolled preview, Classic switch and empty state passed.");
     }
 }

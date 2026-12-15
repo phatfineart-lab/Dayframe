@@ -47,6 +47,8 @@ public partial class QuickAddWindow : Window
         _restoreFocus = restoreFocus;
         InitializeComponent();
         CopyAccentResources(host);
+        DateEntryGuard.Attach(TaskDatePicker);
+        DateEntryGuard.Attach(ReminderDatePicker);
 
         _loading = true;
         try

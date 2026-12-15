@@ -107,23 +107,42 @@ public static class ReminderSchedule
         catch (OverflowException) { return DateTime.MaxValue; }
     }
 
+    /// <summary>The cancellation deadline that still matters at <paramref name="now"/>. A deadline lasts until the
+    /// end of its local day; a plan already marked cancelled has none. Passing a deadline never cancels a plan.</summary>
+    public static DateTime? ActiveCancelAt(ReminderItem item, DateTime now)
+    {
+        if (item.BillingStatus == BillingStatus.Cancelled || item.CancelAt is not { } cancel || now >= cancel.Date.AddDays(1)) return null;
+        // Billing paused by the deadline itself, or before the renewal a rolling deadline guards, leaves nothing to cancel.
+        if (AlertPlan.BillingStopped(item, cancel) || (item.FixedCancelAt == null && AlertPlan.BillingStopped(item, item.DueAt))) return null;
+        return cancel;
+    }
+
+    /// <summary>True when the current unpaid renewal falls on or after a scheduled billing stop.</summary>
+    public static bool RenewalsStopped(ReminderItem item) => AlertPlan.BillingStopped(item, item.DueAt);
+
     public static bool NeedsAttention(ReminderItem item, DateTime now)
     {
         if (!item.Enabled || item.Completed || item.SnoozeUntil > now) return false;
-        if (AlertPlan.BillingStopped(item, item.DueAt)) return false;
+        if (RenewalsStopped(item)) return false;
         return item.MileageDue || now >= AlertPlan.AttentionStart(item, item.DueAt)
-            || (item.CancelAt is { } cancel && now >= AlertPlan.AttentionStart(item, cancel));
+            || (ActiveCancelAt(item, now) is { } cancel && now >= AlertPlan.AttentionStart(item, cancel));
     }
 
     public static string Status(ReminderItem item, DateTime now)
     {
         if (item.Completed) return "Completed";
         if (!item.Enabled) return "Paused";
-        if (item.Kind == ReminderKind.Subscription && item.BillingStatus == BillingStatus.Cancelled && AlertPlan.BillingStopped(item, now)) return "Cancelled";
-        if (item.Kind == ReminderKind.Subscription && item.BillingStatus == BillingStatus.Paused && AlertPlan.BillingStopped(item, now)) return "Billing paused";
+        if (item.BillingStatus is BillingStatus.Cancelled or BillingStatus.Paused && RenewalsStopped(item))
+        {
+            var cancelled = item.BillingStatus == BillingStatus.Cancelled;
+            if (item.BillingStatusFrom is { } from && from.Date > now)
+                return (cancelled ? "Cancels " : "Billing pauses ") + from.ToString("dd MMM", CultureInfo.CurrentCulture);
+            return cancelled ? "Cancelled" : "Billing paused";
+        }
         if (item.SnoozeUntil > now) return $"Snoozed until {item.SnoozeUntil:dd MMM, HH:mm}";
         if (item.MileageDue) return "Service mileage reached";
-        if (item.CancelAt is { } cancel && now >= AlertPlan.AttentionStart(item, cancel))
+        var activeCancel = ActiveCancelAt(item, now);
+        if (activeCancel is { } cancel && now >= AlertPlan.AttentionStart(item, cancel))
         {
             if (now >= cancel && (item.DueAt > now || cancel >= item.DueAt))
                 return "Cancellation deadline reached";
@@ -131,7 +150,7 @@ public static class ReminderSchedule
                 return item.DueAt <= now ? $"Overdue · cancel by {cancel:dd MMM}" : $"Cancel by {cancel:dd MMM}";
         }
         if (item.DueAt < now) return "Overdue";
-        if (item.CancelAt <= now) return "Cancellation deadline reached";
+        if (activeCancel <= now) return "Cancellation deadline reached";
         if (item.DueAt.Date == now.Date) return $"Today at {item.DueAt:HH:mm}";
         if (NeedsAttention(item, now)) return "Coming up · reminder active";
         return $"In {(item.DueAt.Date - now.Date).Days} days";
@@ -141,8 +160,9 @@ public static class ReminderSchedule
     {
         // An overdue renewal can coexist with an upcoming fixed cancellation. Each transition
         // needs its own checkpoint even if another deadline already triggered an alert today.
-        var phase = item.MileageDue ? "mileage" : now >= item.DueAt ? "due" : item.CancelAt <= now ? "cancel" : "advance";
-        if (phase == "due" && item.FixedCancelAt is { } cancel && cancel > item.DueAt && now >= cancel.AddDays(-item.LeadDays))
+        var activeCancel = ActiveCancelAt(item, now);
+        var phase = item.MileageDue ? "mileage" : now >= item.DueAt ? "due" : activeCancel <= now ? "cancel" : "advance";
+        if (phase == "due" && item.FixedCancelAt is { } cancel && activeCancel != null && cancel > item.DueAt && now >= cancel.AddDays(-item.LeadDays))
             phase = now >= cancel ? "due+cancel" : "due+cancel-advance";
         return $"{item.DueAt:O}|{phase}|{now:yyyy-MM-dd}|{item.SnoozeUntil:O}";
     }
@@ -162,6 +182,16 @@ public static class ReminderSchedule
         return result;
     }
 
+    /// <summary>Changes only reminders, never billing: an active plan whose billing was never recorded is kept Active.</summary>
+    public static void SetEnabled(ReminderItem item, bool enabled, DateTime now)
+    {
+        if (!enabled && item.Enabled && item.Kind == ReminderKind.Subscription && item.BillingStatus == null)
+            item.BillingStatus = BillingStatus.Active;
+        item.Enabled = enabled;
+        // Resuming never replays alert moments that passed while paused.
+        if (enabled) AlertDispatcher.CoverCurrent(item, now);
+    }
+
     public static void Complete(ReminderItem item, DateTime now)
     {
         item.History.Add(new ReminderRecord { DueAt = item.DueAt, CompletedAt = now, Amount = item.Amount, Currency = item.Currency, OdometerKm = item.CurrentKm });
@@ -176,7 +206,9 @@ public static class ReminderSchedule
         foreach (var done in item.History.Where(h => h.DueAt >= from && h.DueAt < to))
             yield return new(item, done.DueAt, "Completed · " + item.Title, IsCompleted: true);
         if (!item.Enabled || item.Completed) yield break;
-        if (item.FixedCancelAt is { } fixedDate && fixedDate >= from && fixedDate < to)
+        // A plan marked cancelled has no cancellation deadline left to act on.
+        var showCancel = item.BillingStatus != BillingStatus.Cancelled;
+        if (showCancel && item.FixedCancelAt is { } fixedDate && fixedDate >= from && fixedDate < to && !AlertPlan.BillingStopped(item, fixedDate))
             yield return new(item, fixedDate, "Cancel by · " + item.Title, true);
         // Binary search handles reminders anchored years ago without iterating every day.
         var low = item.OccurrenceIndex;
@@ -194,7 +226,7 @@ public static class ReminderSchedule
             // Renewals after billing stopped are not shown; earlier ones and the history remain.
             if (AlertPlan.BillingStopped(item, at)) yield break;
             if (at >= from && at < to) yield return new(item, at, item.Title);
-            if (item.CancelBeforeDays is { } offset)
+            if (showCancel && item.CancelBeforeDays is { } offset)
             {
                 var cancel = at.AddDays(-offset);
                 if (cancel >= from && cancel < to) yield return new(item, cancel, "Cancel before · " + item.Title, true);

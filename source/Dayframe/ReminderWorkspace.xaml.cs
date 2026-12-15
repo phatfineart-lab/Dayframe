@@ -145,9 +145,13 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
             StrokeLineJoin = PenLineJoin.Round, StrokeEndLineCap = PenLineCap.Round, StrokeStartLineCap = PenLineCap.Round,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Left, Margin = new Thickness(0,1,0,4), ToolTip = item.KindLabel });
         var title = Line(item.Title, 14); title.FontWeight = FontWeights.SemiBold; title.Margin = new Thickness(0, 0, 0, 1); content.Children.Add(title);
-        bool showCancel = item.CancelAt != null && item.Enabled && !item.Completed && !(item.SnoozeUntil > now) &&
-            (item.CancelAt > now || item.CancelAt >= item.DueAt || item.DueAt > now);
-        bool overdue = item.Enabled && !item.Completed && !(item.SnoozeUntil > now) && item.DueAt < now;
+        // One rule for every surface: a passed or already-cancelled deadline is not shown, and nothing
+        // from a billing stop onward is presented as a renewal.
+        var activeCancel = ReminderSchedule.ActiveCancelAt(item, now);
+        var stopped = ReminderSchedule.RenewalsStopped(item);
+        bool showCancel = !stopped && activeCancel != null && item.Enabled && !item.Completed && !(item.SnoozeUntil > now) &&
+            (activeCancel > now || activeCancel >= item.DueAt || item.DueAt > now);
+        bool overdue = !stopped && item.Enabled && !item.Completed && !(item.SnoozeUntil > now) && item.DueAt < now;
         var fullStatus = ReminderSchedule.Status(item, now);
         var shortStatus = fullStatus switch
         {
@@ -157,18 +161,19 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
             _ when fullStatus.StartsWith("Snoozed until", StringComparison.Ordinal) => $"Snoozed · {item.SnoozeUntil:dd MMM}",
             _ => fullStatus
         };
-        if (showCancel && item.CancelAt > now)
-            shortStatus = $"Cancel by {item.CancelAt:dd MMM}" + (item.CancelAt.Value.Year == now.Year ? "" : $" {item.CancelAt:yy}");
+        if (showCancel && activeCancel > now)
+            shortStatus = $"Cancel by {activeCancel:dd MMM}" + (activeCancel.Value.Year == now.Year ? "" : $" {activeCancel:yy}");
         // Before its first alert, a smart reminder shows when it will next alert rather than each moment.
-        else if (!urgent && item.Enabled && !item.Completed && !(item.SnoozeUntil > now) && AlertPlan.IsSmart(item) &&
+        else if (!urgent && !stopped && item.Enabled && !item.Completed && !(item.SnoozeUntil > now) && AlertPlan.IsSmart(item) &&
                  AlertPlan.Upcoming(item, now, 1).FirstOrDefault() is { } next)
             shortStatus = $"Next alert {next.At:dd MMM}";
         var status = Line(shortStatus, 12, urgent ? "ErrorText" : "Gold");
-        if (showCancel && item.CancelAt > now) status.Foreground = Brushes.SaddleBrown;
+        if (showCancel && activeCancel > now) status.Foreground = Brushes.SaddleBrown;
         status.ToolTip = fullStatus;
         if (showCancel) content.Children.Add(status);
         var date = item.DueAt.ToString(item.DueAt.Year == now.Year ? "dd MMM · HH:mm" : "dd MMM yy · HH:mm");
-        content.Children.Add(Line(showCancel ? (overdue ? "Overdue " : "Renews ") + item.DueAt.ToString("dd MMM yy") : date, 12, overdue && showCancel ? "ErrorText" : "Cream"));
+        if (stopped) content.Children.Add(Line("No more renewals", 12, "Muted"));
+        else content.Children.Add(Line(showCancel ? (overdue ? "Overdue " : "Renews ") + item.DueAt.ToString("dd MMM yy") : date, 12, overdue && showCancel ? "ErrorText" : "Cream"));
         if (!showCancel) content.Children.Add(status);
         if (item.Kind == ReminderKind.OilChange && item.NextServiceKm.HasValue)
             content.Children.Add(Line($"{item.NextServiceKm:N0} km", 12));
@@ -218,7 +223,7 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
             presets: _state.AlertPresets, savePreset: SavePreset) { Owner = Window.GetWindow(this) };
         if (editor.ShowDialog() != true) return;
         var index = item == null ? -1 : _state.Reminders.IndexOf(item);
-        if (index < 0) _state.Reminders.Add(editor.Result); else _state.Reminders[index] = editor.Result;
+        if (index < 0) { SubscriptionLedger.PrepareNew(editor.Result); _state.Reminders.Add(editor.Result); } else _state.Reminders[index] = editor.Result;
         Persist(() =>
         {
             if (index < 0) _state.Reminders.Remove(editor.Result);
@@ -263,8 +268,7 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
         }
         Add("View / edit details", () => Edit(item));
         menu.Items.Add(new Separator());
-        // Resuming never replays alert moments that passed while paused.
-        Add(item.Enabled ? "Pause reminders" : "Resume reminders", () => Change(item, copy => { copy.Enabled = !copy.Enabled; if (copy.Enabled) AlertDispatcher.CoverCurrent(copy, DateTime.Now); }));
+        Add(item.Enabled ? "Pause reminders" : "Resume reminders", () => Change(item, copy => ReminderSchedule.SetEnabled(copy, !copy.Enabled, DateTime.Now)));
         if (item.Completed) Add("Reopen", () => Change(item, copy => { copy.Completed = false; copy.LastNotificationKey = ""; }));
         if (item.SnoozeUntil != null) Add("Clear snooze", () => Change(item, copy => copy.SnoozeUntil = null));
         Add($"History ({item.History.Count})", () => ShowHistory(item));
