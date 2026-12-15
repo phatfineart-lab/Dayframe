@@ -2,6 +2,8 @@
 
 ## Current assignment · Phase 7 corrections
 
+**Fixes ready for Windows verification · 2026-12-15** — Every confirmed P1 and P2 finding has a fix and a regression test. The [fix report](docs/handoff/07-Fixes-Phase7.md) lists cause, change and test per issue. The Release build compiled and the Phase 7 logic and QA regression checks passed on Linux. Run the four DayframeSmoke suites on Windows with the [runbook](docs/handoff/03-Runbook.md) before merge approval.
+
 **Windows QA · 2026-12-15 12:58 +07:00** — Review branch `hoplite/abdera-6534bf52`, application baseline `75ccd2c`. Read the [fix brief](docs/handoff/06-Prompt-Phase7.md) and [reproduction steps](docs/handoff/05-QA-Phase7.md) first. The [Phase 7 design and decisions](docs/handoff/04-Proposal-Phase7.md) were approved on 15 December 2026. The original Phase 6 assignment below is historical.
 
 The Windows Release build and default, gallery and timer-alarm suites passed. The visual suite failed on Quick Add date validation. Separate checks found billing and cancellation inconsistencies, missing periods in subscription totals and compact layout defects. See the [isolated Windows results](docs/handoff/evidence/phase7/Windows.md) for the difference between the original suites and diagnostic runs.
