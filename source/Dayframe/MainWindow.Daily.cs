@@ -18,6 +18,8 @@ public sealed class ChecklistTask
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TaskTimeRange? Schedule { get; set; }
     public DateTime ProgressDate { get; set; } = DateTime.Today;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HabitHistory? Habit { get; set; }
     public TaskPriority Priority { get; set; }
     /// <summary>The colour the user gave this task, as #RRGGBB, or null to leave the chip to the
     /// priority option or to the colour the task gets from its own id. Written only when set, so a
@@ -44,11 +46,7 @@ public sealed class ChecklistTask
         if (string.IsNullOrEmpty(Id)) Id = Guid.NewGuid().ToString("N");
         if (Schedule is { } range && range.End <= range.Start) Schedule = null;
         Count = Math.Clamp(Count, 0, Target);
-        if (day is { } today)
-        {
-            if (ProgressDate.Date != today.Date) Count = 0;
-            ProgressDate = today.Date;
-        }
+        if (day is { } today) HabitTracker.RollTo(this, today);
     }
 }
 
