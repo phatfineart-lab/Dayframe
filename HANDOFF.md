@@ -4,7 +4,7 @@
 
 **First assignment** — Read the [Phase 6 QA report](docs/handoff/01-QA-Phase6.md), [Phase 7 product brief](docs/handoff/02-Brief-Phase7.md) and [test runbook](docs/handoff/03-Runbook.md). Report how you would handle both Quick Add defects and submit mockups for review. Wait for the owner's approval before implementation. The Vietnamese [starter prompt](docs/handoff/00-Prompt.md) is ready to paste into a new agent session.
 
-**Status** — The [Phase 6 review and Phase 7 proposal](docs/handoff/04-Proposal-Phase7.md) with [concept mockups](docs/handoff/concepts/phase7-concepts.html) was approved on 15 Dec 2026. Implementation follows on the review branch in this order: Quick Add fixes, 7A, then 7B.
+**Status** — The [Phase 6 review and Phase 7 proposal](docs/handoff/04-Proposal-Phase7.md) with [concept mockups](docs/handoff/concepts/phase7-concepts.html) was approved on 15 Dec 2026. The review branch now contains the Quick Add fixes with regression tests, 7A Smart Reminders and 7B Subscription Dashboard. A Linux compile and the 7A/7B logic checks pass; the four DayframeSmoke suites and WPF screenshots still need a Windows run (see section 9 of the proposal).
 
 ## Current behavior and evidence
 

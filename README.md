@@ -79,6 +79,10 @@ Reminders appear as compact two-column tiles. Click a tile to view or edit all i
 
 Keep Dayframe running (including in the tray) for alerts. Mileage is updated manually. Reminder data is included in local saves and backups.
 
+New reminders alert at separate moments: by default 7, 3 and 1 days before at 09:00, then at the deadline's own time, and once a day while overdue. Open **Alerts** in the editor to add or remove days (1–365), change the advance time, and preview the next three alerts. **Save as default for <type>** applies to new reminders only. Reminders created before this version keep their original daily alerts until you choose to switch. If Dayframe was closed or asleep, it sends only the newest missed alert for each deadline.
+
+In **Reminder**, switch to **Subscriptions** for monthly and yearly cost, the amount due in the next 30 days, upcoming renewals and cancellation deadlines, and confirmed payments. Totals are kept separate per currency. **Mark paid** records the amount you paid; **Mark cancelled** stops counting a plan from the date you choose and keeps its history. Pausing reminders never marks a plan cancelled.
+
 ## Settings
 
 Choose the gear in the left rail or press **Alt+6**. The back arrow or **Esc** returns to the six groups.

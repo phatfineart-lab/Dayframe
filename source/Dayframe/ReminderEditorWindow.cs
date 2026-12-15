@@ -35,6 +35,22 @@ public sealed class ReminderEditorWindow : Window
     private readonly CheckBox _onDue = new() { Content = "On the due date, at the deadline time" }, _repeatOverdue = new() { Content = "Remind once a day while overdue" };
     private readonly TextBlock _alertsSummary = new(), _alertsChevron = new(), _presetFeedback = new();
     private readonly Button _presetLink = new(), _useSmart = new();
+    private readonly ComboBox _billing = new();
+    private readonly DatePicker _billingDate = new();
+    private readonly TextBlock _billingHint = new(), _billingDateLabel = new() { Text = "Billing stops on" };
+
+    private BillingStatus? SelectedBilling => _billing.SelectedValue is BillingStatus status ? status : null;
+
+    private void UpdateBilling()
+    {
+        var status = SelectedBilling;
+        _billingHint.Visibility = status == null ? Visibility.Visible : Visibility.Collapsed;
+        var dated = status is BillingStatus.Trial or BillingStatus.Paused or BillingStatus.Cancelled;
+        _billingDate.Visibility = _billingDateLabel.Visibility = dated ? Visibility.Visible : Visibility.Collapsed;
+        _billingDateLabel.Text = status == BillingStatus.Trial ? "Trial ends on" : "Billing stops on";
+        AutomationProperties.SetName(_billingDate, _billingDateLabel.Text);
+        if (dated && _billingDate.SelectedDate == null) _billingDate.SelectedDate = status == BillingStatus.Trial ? _due.SelectedDate : DateTime.Today;
+    }
     public ReminderItem Result { get; private set; }
     public ReminderEditorWindow(ReminderItem? item, ReminderKind kind, DateTime selectedDate, bool service = false, ReminderItem? draft = null,
         IReadOnlyList<AlertPreset>? presets = null, Func<AlertPreset, bool>? savePreset = null)
@@ -88,6 +104,17 @@ public sealed class ReminderEditorWindow : Window
         Section(_moneyGroup, "AMOUNT"); Field(_moneyGroup, "Amount (optional)", _amount); _amount.Text = Result.Amount?.ToString("0.##", CultureInfo.CurrentCulture) ?? "";
         Field(_moneyGroup, "Currency code", _currency); _currency.Text = Result.Currency; _currency.MaxLength = 3; _form.Children.Add(_moneyGroup);
         Section(_subscriptionGroup, "SUBSCRIPTION");
+        // Billing is separate from "Pause reminders": stopping alerts never means the plan was cancelled.
+        SetupCombo(_billing, Enum.GetValues<BillingStatus>().Select(s => new Choice<BillingStatus>(s, s.ToString())).ToList());
+        Field(_subscriptionGroup, "Billing status", _billing);
+        if (Result.BillingStatus is { } billing) _billing.SelectedValue = billing;
+        else if (Result.Enabled || item == null) _billing.SelectedValue = BillingStatus.Active;
+        _billingHint.Text = "Billing not confirmed. Reminders were paused before Dayframe tracked billing; choose a status to include or exclude it from totals.";
+        _billingHint.Foreground = Resource("ErrorText"); _billingHint.FontSize = 12; _billingHint.TextWrapping = TextWrapping.Wrap; _billingHint.Margin = new Thickness(0, 6, 6, 0);
+        _subscriptionGroup.Children.Add(_billingHint);
+        Field(_subscriptionGroup, _billingDateLabel, _billingDate);
+        _billingDate.SelectedDate = Result.BillingStatus == BillingStatus.Trial ? Result.TrialEndsAt : Result.BillingStatusFrom;
+        _billing.SelectionChanged += (_, _) => UpdateBilling();
         // The shared tracking picker is placed separately for either a start date or last oil change.
         _trackingLabel.Text = "Started on (optional)"; Field(_form, _trackingLabel, _tracking); _tracking.SelectedDate = Result.TrackingDate;
         Field(_subscriptionGroup, "Cancellation date (optional)", _cancel); _cancel.SelectedDate = Result.CancelAt?.Date;
@@ -110,6 +137,7 @@ public sealed class ReminderEditorWindow : Window
             if (Result.ServiceIntervalKm is { } distance && Result.CurrentKm is { } km) _nextKm.Text = ((long)km + distance).ToString();
         }
         UpdateFields();
+        UpdateBilling();
         UpdateAlerts();
         foreach (var box in new[] { _time, _every, _alertTime }) box.TextChanged += (_, _) => UpdateAlerts();
         foreach (var picker in new[] { _due, _cancel }) picker.SelectedDateChanged += (_, _) => UpdateAlerts();
@@ -405,6 +433,9 @@ public sealed class ReminderEditorWindow : Window
         if (!int.TryParse(_lead.Text, out var lead) || lead < 0 || lead > 365) { SetAlertsOpen(true); Error("Reminder lead time must be 0 to 365 days.", _lead); return; }
         var alertTime = new TimeOnly(9, 0);
         if (_smart && !AlertPlan.TryParseTime(_alertTime.Text, out alertTime)) { SetAlertsOpen(true); Error("Enter an alert time such as 09:00.", _alertTime); return; }
+        DateTime? billingDate = null;
+        if (SelectedKind == ReminderKind.Subscription && SelectedBilling is BillingStatus.Trial or BillingStatus.Paused or BillingStatus.Cancelled &&
+            (!QuickAddWindow.TryReadPickerDate(_billingDate, out billingDate) || billingDate == null)) { Error("Choose a valid date for the billing status.", _billingDate); return; }
         decimal? amount = null;
         if (_moneyGroup.Visibility == Visibility.Visible && !string.IsNullOrWhiteSpace(_amount.Text))
         {
@@ -451,6 +482,13 @@ public sealed class ReminderEditorWindow : Window
         next.AlertOnDue = _onDue.IsChecked == true;
         next.AlertTime = _smart ? alertTime.ToString("HH:mm", CultureInfo.InvariantCulture) : next.AlertTime;
         next.RepeatOverdue = _repeatOverdue.IsChecked == true;
+        if (SelectedKind == ReminderKind.Subscription)
+        {
+            next.BillingStatus = SelectedBilling;
+            next.BillingStatusFrom = SelectedBilling is BillingStatus.Paused or BillingStatus.Cancelled ? billingDate : null;
+            next.TrialEndsAt = SelectedBilling == BillingStatus.Trial ? billingDate : null;
+        }
+        else { next.BillingStatus = null; next.BillingStatusFrom = null; next.TrialEndsAt = null; }
         // Switching an existing reminder from Classic must not replay moments that already passed.
         if (_original != null && !AlertPlan.IsSmart(_original) && _smart) AlertDispatcher.CoverCurrent(next, DateTime.Now);
         if (scheduleChanged || fixedCancelAt != _original?.FixedCancelAt || next.LeadDays != _original?.LeadDays || next.CancelBeforeDays != _original?.CancelBeforeDays || next.CurrentKm != _original?.CurrentKm || next.NextServiceKm != _original?.NextServiceKm)

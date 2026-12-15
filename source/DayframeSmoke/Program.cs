@@ -87,6 +87,7 @@ internal static class Program
         RecoveryChecks.Run(dataDir);
         Phase6Checks.Logic();
         Phase7Checks.AlertLogic();
+        Phase7Checks.SubscriptionLogic();
         TimerAlarmChecks.Logic();
         TimerPersistenceChecks.Logic();
         MusicChecks.Logic();

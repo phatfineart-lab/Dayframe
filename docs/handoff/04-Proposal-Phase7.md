@@ -136,8 +136,23 @@ Mỗi bước một commit riêng; không merge `main`, không publish build.
 | D6 | Mark paid | Ô xác nhận nhỏ, sửa được số tiền và ngày trả |
 | D7 | Nơi lưu preset | Link “Save as default for <Type>” trong Alerts |
 | D8 | Type khi đang giữ More options | Khóa, đổi trong More options |
-| D9 | Push nhánh và mở draft PR | Chờ cho phép |
+| D9 | Push nhánh và mở draft PR | Đã duyệt, không merge `main` |
 
 ## 8. Chưa xác minh
 
 Chưa chạy WPF, bốn suite, phím nóng thật, thông báo thật, nhiều màn hình, âm thanh. Không có Art Director độc lập trong môi trường này; ảnh WPF thật sẽ gửi duyệt sau khi chạy trên Windows. Concept dùng Liberation Sans/DejaVu Serif thay Segoe UI/Georgia (rộng hơn), nền lấy từ `Assets/GlassBokeh.png`. Render lại một khung: mở `concepts/phase7-concepts.html?only=<id>&clean` (vd `s-ov`) ở trình duyệt Chromium và chụp phần tử đó.
+
+## 9. Trạng thái triển khai — 15/12/2026
+
+| Phần | Trạng thái |
+|---|---|
+| Sửa lỗi A, B, C Quick Add + test hồi quy (`Phase6Checks.MoreOptions.cs`, gọi trong `Phase6Checks.Ui`) | Build PASS. Test UI **chưa chạy** (cần Windows) |
+| 7A Smart Reminders (`SmartAlerts.cs`, Alerts trong editor, preset, thẻ “Next alert”, Today/Calendar dùng chung lịch) | Build PASS. `Phase7Checks.AlertLogic` **PASS** trên Linux (đồng hồ giả lập) |
+| 7B Subscription Dashboard (`Subscriptions.cs`, `ReminderWorkspace.Subscriptions.cs`, Billing status trong editor) | Build PASS. `Phase7Checks.SubscriptionLogic` **PASS** trên Linux, gồm bộ số mẫu |
+| UI Phase 7 (`Phase7Ui.cs`, chạy trong suite visual) | **Chưa chạy** (cần Windows) |
+
+Đã chạy: `dotnet build source/DayframeSmoke/DayframeSmoke.csproj -c Release -p:EnableWindowsTargeting=true` (0 warning, 0 error) và test logic 7A/7B qua một harness console tạm ngoài repo tham chiếu `Dayframe.dll`.
+
+Cần chạy trên Windows theo [runbook](03-Runbook.md): bốn suite. Suite mặc định nay gồm `Phase7Checks.AlertLogic` và `SubscriptionLogic`; suite visual gồm test More options và `Phase7Checks.Ui`, xuất thêm `phase6-quickadd-kept.png` và các ảnh `phase7-*.png` (reminders, editor-alerts, subscriptions-overview, -overview-tall, -upcoming, -mark-paid, -history, -cancel, -empty). Gửi các ảnh này cho Art Director so với concept.
+
+Ghi chú hành vi: khóa mốc báo theo ngày của deadline, nên chỉ đổi giờ deadline không phát lại mốc đã gửi; đổi ngày tạo deadline mới và mốc đủ điều kiện mới nhất được báo một lần. Hạn hủy còn hiệu lực đến hết ngày địa phương của nó. Gói đặt Cancelled/Paused ra khỏi tổng tháng/năm ngay khi đặt; các kỳ trước ngày hiệu lực vẫn tính vào 30 ngày.

@@ -27,6 +27,19 @@
    </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style TargetType="ScrollBar" BasedOn="{StaticResource DarkScrollBar}"/>
+  <Style x:Key="PageSegment" TargetType="RadioButton">
+   <Setter Property="Foreground" Value="{StaticResource Cream}"/><Setter Property="FontSize" Value="12"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusRing}"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+    <Border x:Name="Segment" Background="Transparent" Height="24" Padding="10,0" CornerRadius="9" BorderThickness="1" BorderBrush="Transparent">
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Segment" Property="Background" Value="#75FFFFFF"/></Trigger>
+     <Trigger Property="IsChecked" Value="True"><Setter TargetName="Segment" Property="Background" Value="{DynamicResource IrisSelection}"/><Setter TargetName="Segment" Property="BorderBrush" Value="White"/><Setter Property="FontWeight" Value="Bold"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
   <Style x:Key="ReminderTileButton" TargetType="Button">
    <Setter Property="Background" Value="{StaticResource GlassCard}"/><Setter Property="BorderBrush" Value="{StaticResource GlassEdge}"/><Setter Property="Foreground" Value="{StaticResource Cream}"/>
    <Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="10,8"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusRing}"/>
@@ -42,10 +55,17 @@
    
    <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <TextBlock x:Name="PageTitle" Text="Reminders" Style="{StaticResource WidgetHeading}" FontSize="23" VerticalAlignment="Center"/>
+    <!-- Reminders / Subscriptions switch replaces the title inside the Reminder tab; no extra rail tab -->
+    <Border x:Name="PageSwitch" HorizontalAlignment="Left" VerticalAlignment="Center" Background="#7AFFFFFF" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1" CornerRadius="12" Padding="3">
+     <StackPanel Orientation="Horizontal">
+      <RadioButton x:Name="RemindersSwitch" Content="Reminders" Style="{StaticResource PageSegment}" GroupName="ReminderPage" IsChecked="True" Checked="PageSwitch_Checked" Tag="Reminders" AutomationProperties.Name="Reminders"/>
+      <RadioButton x:Name="SubscriptionsSwitch" Content="Subscriptions" Style="{StaticResource PageSegment}" GroupName="ReminderPage" Checked="PageSwitch_Checked" Tag="Subscriptions" AutomationProperties.Name="Subscriptions"/>
+     </StackPanel>
+    </Border>
     <Button x:Name="SearchToggle" HorizontalAlignment="Right" Style="{StaticResource FlatButton}" Width="42" Height="32" Padding="0" Margin="0,0,7,0" Click="SearchToggle_Click" AutomationProperties.Name="Search reminders" ToolTip="Search reminders (Ctrl+F)">
      <Path Stroke="{StaticResource Cream}" StrokeThickness="1.6" StrokeEndLineCap="Round" Data="M7,1 A6,6 0 1 1 6.99,1 M11,11 L17,17" Width="18" Height="18"/>
     </Button>
-    <Button Grid.Column="1" Content="+ Add" Style="{StaticResource GoldButton}" Background="{DynamicResource IrisSelection}" Click="Add_Click" Height="34" Padding="12,5" FontSize="13" ToolTip="Add a reminder"/>
+    <Button x:Name="AddButton" Grid.Column="1" Content="+ Add" Style="{StaticResource GoldButton}" Background="{DynamicResource IrisSelection}" Click="Add_Click" Height="34" Padding="12,5" FontSize="13" ToolTip="Add a reminder"/>
    </Grid>
    
   </StackPanel>
@@ -69,6 +89,30 @@
      <Button x:Name="AllFilter" Content="All" Tag="All" Click="Filter_Click" Style="{StaticResource ChipButton}" Padding="13,3" Height="32"/>
     </StackPanel>
     <ScrollViewer x:Name="ReminderScroller" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="ReminderCards"/></ScrollViewer>
+   </Grid>
+   <Grid x:Name="SubscriptionPage" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+     <Button x:Name="OverviewTab" Content="Overview" Tag="Overview" Click="SubTab_Click" Style="{StaticResource ChipButton}" Padding="11,3" Margin="0,0,7,0" Height="28"/>
+     <Button x:Name="UpcomingTab" Tag="Upcoming" Click="SubTab_Click" Style="{StaticResource ChipButton}" Padding="11,3" Margin="0,0,7,0" Height="28">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="Upcoming" VerticalAlignment="Center"/>
+       <Border x:Name="UpcomingBadge" Background="#24514D91" CornerRadius="9" MinWidth="17" Height="17" Margin="6,0,0,0" Padding="4,0">
+        <TextBlock x:Name="UpcomingCount" Foreground="{StaticResource Gold}" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+       </Border></StackPanel>
+     </Button>
+     <Button x:Name="HistoryTab" Content="History" Tag="History" Click="SubTab_Click" Style="{StaticResource ChipButton}" Padding="11,3" Height="28"/>
+    </StackPanel>
+    <ScrollViewer x:Name="SubscriptionScroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="SubscriptionContent" Margin="0,0,3,0"/></ScrollViewer>
+    <Border x:Name="SubscriptionToast" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Bottom" Margin="0,0,0,4" Padding="10,7" CornerRadius="12" Background="#EBFFFFFF" BorderBrush="White" BorderThickness="1" Panel.ZIndex="5">
+     <Border.Effect><DropShadowEffect Color="#2A325C" BlurRadius="14" ShadowDepth="2" Opacity=".22"/></Border.Effect>
+     <TextBlock x:Name="SubscriptionToastText" FontSize="11" TextTrimming="CharacterEllipsis"/>
+    </Border>
+   </Grid>
+   <!-- Small confirmations (Mark paid, Mark cancelled) stay inside the widget -->
+   <Grid x:Name="SubscriptionOverlay" Visibility="Collapsed" Panel.ZIndex="10" Background="#22FFFFFF">
+    <Border x:Name="SubscriptionDialog" VerticalAlignment="Top" Margin="0,40,0,0" Padding="12,11" CornerRadius="14" BorderBrush="White" BorderThickness="1">
+     <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint=".8,1"><GradientStop Color="#FBFBFF"/><GradientStop Color="#EEF1FF" Offset=".6"/><GradientStop Color="#F1EAFC" Offset="1"/></LinearGradientBrush></Border.Background>
+     <Border.Effect><DropShadowEffect Color="#2A325C" BlurRadius="22" ShadowDepth="4" Opacity=".32"/></Border.Effect>
+    </Border>
    </Grid>
    <Grid x:Name="CalendarPage" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <Grid Margin="0,0,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

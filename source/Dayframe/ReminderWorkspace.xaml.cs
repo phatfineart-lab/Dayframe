@@ -47,9 +47,18 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
     public void ShowCalendar(bool calendar)
     {
         _calendarMode = calendar;
-        SearchToggle.Visibility = calendar ? Visibility.Collapsed : Visibility.Visible;
+        var subscriptions = !calendar && _state.ReminderPage == "Subscriptions";
+        SearchToggle.Visibility = calendar || subscriptions ? Visibility.Collapsed : Visibility.Visible;
         PageTitle.Foreground = Color(calendar ? "HeadingWhite" : "Cream");
-        ReminderPage.Visibility = calendar ? Visibility.Collapsed : Visibility.Visible;
+        PageTitle.Visibility = calendar ? Visibility.Visible : Visibility.Collapsed;
+        PageSwitch.Visibility = calendar ? Visibility.Collapsed : Visibility.Visible;
+        _switching = true;
+        (subscriptions ? SubscriptionsSwitch : RemindersSwitch).IsChecked = true;
+        _switching = false;
+        ReminderPage.Visibility = calendar || subscriptions ? Visibility.Collapsed : Visibility.Visible;
+        SubscriptionPage.Visibility = subscriptions ? Visibility.Visible : Visibility.Collapsed;
+        if (!subscriptions) CloseSubscriptionDialog();
+        AddButton.ToolTip = subscriptions ? "Add a subscription" : "Add a reminder";
         CalendarPage.Visibility = calendar ? Visibility.Visible : Visibility.Collapsed;
         PageTitle.Text = calendar ? "Calendar" : "Reminders";
         Refresh();
@@ -75,6 +84,7 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
             button.Foreground = Color("Cream");
         }
         ReminderCards.Children.Clear();
+        if (SubscriptionPage.Visibility == Visibility.Visible) RenderSubscriptions();
         var query = SearchBox.Text.Trim();
         var items = _state.Reminders.Where(i => (query.Length == 0 || (i.Title + " " + i.KindLabel + " " + i.Notes).Contains(query, StringComparison.CurrentCultureIgnoreCase)) &&
             (_filter == "All" || (_filter == "Attention" ? ReminderSchedule.NeedsAttention(i, now) : i.Enabled && !i.Completed)))
@@ -186,6 +196,7 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
 
     public void ToggleSearch(bool open)
     {
+        if (open && SubscriptionPage.Visibility == Visibility.Visible) return;
         SearchBar.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         SearchToggle.Background = Color(open ? "IrisSelection" : "GlassFill");
         if (open) { SearchBox.Focus(); SearchBox.SelectAll(); }
@@ -194,6 +205,8 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
     private void SearchToggle_Click(object sender, RoutedEventArgs e) => ToggleSearch(!SearchBar.IsVisible);
     protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
     {
+        if (e.Key == System.Windows.Input.Key.Escape && SubscriptionDialogOpen)
+        { CloseSubscriptionDialog(); e.Handled = true; return; }
         if (e.Key == System.Windows.Input.Key.Escape && SearchBar.IsVisible)
         { ToggleSearch(false); e.Handled = true; return; }
         base.OnPreviewKeyDown(e);
@@ -302,7 +315,7 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
         }
         Refresh(); Changed?.Invoke();
     }
-    private void Add_Click(object sender, RoutedEventArgs e) => Edit(null);
+    private void Add_Click(object sender, RoutedEventArgs e) => Edit(null, SubscriptionPage.Visibility == Visibility.Visible ? ReminderKind.Subscription : ReminderKind.Other);
     private void Filter_Click(object sender, RoutedEventArgs e) { _filter = (string)((Button)sender).Tag; Refresh(); }
     private void Search_Changed(object sender, TextChangedEventArgs e) { if (IsInitialized) Refresh(); }
     private void PreviousMonth_Click(object sender, RoutedEventArgs e) { if (_month.Year > 1900) _month = _month.AddMonths(-1); RenderCalendar(); }
