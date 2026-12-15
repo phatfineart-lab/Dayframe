@@ -122,7 +122,9 @@ Hạn hủy Studio 18/12 không đổi tổng. Trả Storage ngày 16/12 (cửa 
 
 Mỗi bước một commit riêng; không merge `main`, không publish build.
 
-## 7. Quyết định cần duyệt
+## 7. Quyết định
+
+**Đã duyệt 15/12/2026:** D1, D2, D3 theo đề xuất; D4–D8 theo bảng; D9 push nhánh và mở draft PR, không merge `main`.
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
