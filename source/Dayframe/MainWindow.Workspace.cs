@@ -40,6 +40,7 @@ public partial class MainWindow
             new IntervalChoice(3600, "1 hour")
         };
         InitializeTaskPlanner();
+        InitializeHabits();
         InitializeMusic();
         InitializeTodayAndQuickAdd();
         SyncPreferences();
@@ -66,7 +67,7 @@ public partial class MainWindow
             if (!IsVisible) { ++_photoVersion; StopPhotoMotion(); }
             else
             {
-                var rolledOver = NormalizeDailyForToday(persistIfChanged: true);
+                var rolledOver = NormalizeDailyForToday();
                 if (_currentTab == "Image") DisplayCurrent();
                 else if (_currentTab == "Today") RefreshToday(force: true);
                 else if (_currentTab == "Daily" && rolledOver) RefreshDaily();
@@ -85,7 +86,7 @@ public partial class MainWindow
         if (page is not ("Today" or "Image" or "Music" or "Focus" or "Reminder" or "Calendar" or "Daily" or "Tasks" or "Settings" or "Library")) page = "Image";
         var image = page == "Image";
         var previous = _currentTab;
-        bool rollover = page is "Daily" or "Today" && _state.DailyTasks.Any(t => t.ProgressDate.Date != DateTime.Today);
+        if (page is "Daily" or "Today") NormalizeDailyForToday();
         var checklist = page is "Daily" or "Tasks";
         if (previous != page && previous is "Daily" or "Tasks")
         {
@@ -115,7 +116,6 @@ public partial class MainWindow
         SettingsTab.IsChecked = page == "Settings";
         if (page == "Today")
         {
-            if (rollover) NormalizeDailyForToday(persistIfChanged: false);
             RefreshToday(force: true);
             if (previous != page) TodayScroll.ScrollToTop();
         }
@@ -123,6 +123,7 @@ public partial class MainWindow
         {
             if (DailyForm.Visibility == Visibility.Visible && !ReferenceEquals(DailyList.ItemsSource, CurrentTasks))
                 CloseDailyForm();
+            if (previous != page) ChecklistSwitch.IsChecked = true;
             RefreshDaily();
             if (previous != page) DailyScroll.ScrollToTop();
         }
@@ -150,7 +151,7 @@ public partial class MainWindow
         }
         if (IsLoaded)
         {
-            if (rollover || _state.Width != Width - 72 || _state.Height != Height) Save();
+            if (_state.Width != Width - 72 || _state.Height != Height) Save();
             else if (previous != page) SchedulePreferenceSave();
         }
     }
@@ -206,12 +207,9 @@ public partial class MainWindow
     {
         var now = DateTime.Now;
         if (_currentTab == "Tasks" && TaskPlanner.IsVisible) TaskPlanner.RefreshClock();
-        if (_currentTab == "Daily" && _dailyViewDate != now.Date) { RefreshDaily(); Save(); }
-        if (_currentTab == "Today")
-        {
-            if (_todayViewDate != now.Date) NormalizeDailyForToday(persistIfChanged: true);
-            RefreshToday();
-        }
+        var rolledOver = NormalizeDailyForToday();
+        if (_currentTab == "Daily" && (rolledOver || _dailyViewDate != DailyClock().Date)) RefreshDaily();
+        if (_currentTab == "Today") RefreshToday();
         if (_tray is { Visible: true })
         {
             var due = AlertDispatcher.Take(_state.Reminders, now);

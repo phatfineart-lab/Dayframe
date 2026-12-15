@@ -749,9 +749,16 @@
     <Grid x:Name="DailyPage" Visibility="Collapsed" Grid.Column="1" Margin="14,54,14,12">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <StackPanel>
-        <DockPanel>
+        <DockPanel x:Name="DailyHeader">
+          <Button x:Name="HabitPeriodButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Height="26" FontWeight="SemiBold" FontSize="11.5" Padding="10,0" Visibility="Collapsed"/>
           <Button x:Name="DailyNew" DockPanel.Dock="Right" Style="{StaticResource GoldButton}" Content="+ Add" Height="28" Padding="10,2" Click="DailyNew_Click"/>
           <Button x:Name="TaskViewToggle" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource FlatButton}" Height="28" Margin="0,0,5,0" Padding="8,2" Click="TaskViewToggle_Click" Content="Calendar"/>
+          <Border x:Name="DailySwitch" DockPanel.Dock="Left" Background="#7AFFFFFF" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1" CornerRadius="12" Padding="3">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="ChecklistSwitch" GroupName="DailyMode" Style="{StaticResource PageSegment}" Content="Checklist" IsChecked="True"/>
+              <RadioButton x:Name="HabitsSwitch" GroupName="DailyMode" Style="{StaticResource PageSegment}" Content="Habits" Margin="2,0,0,0"/>
+            </StackPanel>
+          </Border>
           <TextBlock x:Name="TaskPageTitle" Text="Daily tasks" Style="{StaticResource WidgetHeading}" VerticalAlignment="Center"/>
         </DockPanel>
         <TextBlock x:Name="DailySummary" FontSize="11" Foreground="{StaticResource Cream}" Margin="0,3,0,7"/>
@@ -842,6 +849,7 @@
         <Border.RenderTransform><TranslateTransform x:Name="TaskDropOffset"/></Border.RenderTransform>
       </Border>
       </Grid>
+      <local:HabitView x:Name="HabitPanel" Grid.Row="1" Visibility="Collapsed"/>
       <local:TaskCalendarView x:Name="TaskPlanner" Visibility="Collapsed" Grid.Row="1"/>
     </Grid>
     <!-- Today Dashboard page (single outer ScrollViewer, zero nested scrollbars) -->
