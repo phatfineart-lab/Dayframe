@@ -148,8 +148,13 @@ internal static partial class Phase6Checks
         typed = TypeDate(q, "45/45/2026");
         Check(!q.Submit() && Banner(q).Contains("valid due date"), "Chain: Add reminder accepted a rejected date.");
         Flush();
-        Check(!WithEditor(q, _ => { }) && Banner(q).Contains("valid due date") && StillRejected(typed), "Chain: More options reopened the previous date after Add reminder.");
-        Check(!q.Submit() && StillRejected(typed), "Chain: Add reminder accepted the rejected date after More options.");
+        // DateEntryGuard restores the rejected text on the dispatcher after focus has moved.
+        Check(!WithEditor(q, _ => { }) && Banner(q).Contains("valid due date"), "Chain: More options reopened the previous date after Add reminder.");
+        Flush();
+        Check(StillRejected(typed), "Chain: More options cleared the invalid date.");
+        Check(!q.Submit(), "Chain: Add reminder accepted the rejected date after More options.");
+        Flush();
+        Check(StillRejected(typed), "Chain: Add reminder cleared the invalid date.");
         TypeDate(q, "");
         Check(!q.Submit() && Banner(q).Contains("valid due date") && !WithEditor(q, _ => { }), "An empty typed date was accepted.");
         typed.SelectedDate = due;

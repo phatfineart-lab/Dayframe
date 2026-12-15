@@ -98,6 +98,28 @@ internal static partial class Phase7Checks
         v = Look(owed, now.AddMinutes(1));
         Check(v.Status == "Cancelled" && !v.Attention && v.Today.Length == 0 && v.Alerts.Length == 0 && owed.History.Count == 1, "Paying the last owed period did not leave a clean cancelled plan: " + Show(v));
 
+        // A stale command must never record the next period after billing stops.
+        foreach (var plan in new[] { cancelled, studio, pausedOnDeadline, owed })
+        {
+            var snapshot = JsonSerializer.Serialize(plan);
+            ReminderSchedule.Complete(plan, now);
+            SubscriptionLedger.MarkPaid(plan, now, 100m, "USD");
+            Check(!ReminderSchedule.CanComplete(plan) && JsonSerializer.Serialize(plan) == snapshot,
+                "A stopped period changed via Done or Mark paid.");
+        }
+        foreach (var stop in new[] { BillingStatus.Paused, BillingStatus.Cancelled })
+        {
+            var debt = QaPlan(day, -1);
+            debt.Repeat = RepeatUnit.Daily;
+            SubscriptionLedger.SetBilling(debt, stop, day);
+            ReminderSchedule.Complete(debt, now);
+            ReminderSchedule.Complete(debt, now);
+            SubscriptionLedger.MarkPaid(debt, now, 100m, "USD");
+            Check(debt.History.Count == 1 && debt.OccurrenceIndex == 1 && debt.History.Single().DueAt.Date == day.AddDays(-1)
+                && SubscriptionLedger.History([debt]).Single().Totals.Single().Total == 100m,
+                "Only the last pre-stop debt should be payable, exactly once.");
+        }
+
         // P1 · Pause reminders never changes billing. A plan with unknown billing that was active is recorded as Active first.
         var legacy = QaPlan(day, 4); legacy.BillingStatus = null; legacy.AlertDays = null;
         Check(Look(legacy, now).Monthly == 100m, "Phase 6 active plan not counted.");
@@ -148,6 +170,14 @@ internal static partial class Phase7Checks
         var huge = QaPlan(day, 3); huge.Amount = decimal.MaxValue;
         var safe = SubscriptionLedger.Build([huge], now);
         Check(safe.Count == 1, "Huge amount broke the dashboard.");
+        huge.Repeat = RepeatUnit.Daily;
+        var valid = QaPlan(day, 1);
+        var mixed = SubscriptionLedger.Build([huge, valid], now);
+        Check(mixed.MissingAmount.Single() == huge && mixed.Totals.Single().DueSoon == 100m &&
+              SubscriptionLedger.TopShares([huge, valid], "USD", now).Single().Monthly == 100m &&
+              huge.Amount == decimal.MaxValue, "Unrepresentable legacy price broke the chart or changed valid totals.");
+        SubscriptionLedger.MarkPaid(valid, now, decimal.MaxValue, "USD");
+        Check(valid.History.Count == 0 && valid.OccurrenceIndex == 0, "An excessive payment advanced its period.");
 
         Console.WriteLine("Phase 7 QA regressions: expired and confirmed cancellation, scheduled stop, billing paused on the deadline, owed period, pause billing, D3, new billing, 410 daily periods, weekly cancel deadlines, one-time missing price and overflow passed.");
     }

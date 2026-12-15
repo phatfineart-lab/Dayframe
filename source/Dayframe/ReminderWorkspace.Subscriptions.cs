@@ -127,7 +127,7 @@ public partial class ReminderWorkspace
                 $"{trial.Title} · " + (trial.Amount is { } a ? $"{SubscriptionLedger.Money(a, trial.Currency)} {trial.Currency}" : "amount missing") + (trial.TrialEndsAt is { } end ? $" from {end:dd MMM}" : ""),
                 "projected", null));
         if (summary.MissingAmount.Count > 0)
-            notes.Children.Add(Note(Dot("#D69354"), $"Amount missing · {summary.MissingAmount.Count} plan{(summary.MissingAmount.Count == 1 ? "" : "s")} ({summary.MissingAmount[0].Title})", null,
+            notes.Children.Add(Note(Dot("#D69354"), $"Check price · {summary.MissingAmount.Count} plan{(summary.MissingAmount.Count == 1 ? "" : "s")} excluded from totals ({summary.MissingAmount[0].Title})", null,
                 ("Add price", () => Edit(summary.MissingAmount[0]))));
         foreach (var unconfirmed in summary.NeedsConfirmation)
             notes.Children.Add(Note(Dot("#B67D98"), $"Needs confirmation · {unconfirmed.Title}" + (unconfirmed.Amount is { } a ? $" · {SubscriptionLedger.Money(a, unconfirmed.Currency)} {unconfirmed.Currency}" : "") + " · not counted", null,
@@ -295,7 +295,7 @@ public partial class ReminderWorkspace
         var menu = new ContextMenu();
         void Add(string label, Action action) { var option = new MenuItem { Header = label }; option.Click += (_, _) => action(); menu.Items.Add(option); }
         var state = SubscriptionLedger.StateOf(item, DateTime.Now);
-        if (!item.Completed && state != SubscriptionState.Cancelled) Add("Mark paid…", () => OpenMarkPaid(item));
+        if (ReminderSchedule.CanComplete(item)) Add("Mark paid…", () => OpenMarkPaid(item));
         Add("Edit / change price", () => Edit(item));
         if (state is SubscriptionState.Cancelled or SubscriptionState.Paused)
             Add("Resume billing", () => ChangeSubscription(item, copy => SubscriptionLedger.SetBilling(copy, BillingStatus.Active, null), $"{item.Title} is active again."));
@@ -405,7 +405,7 @@ public partial class ReminderWorkspace
                 var s = Small($"Paid {row.Record.CompletedAt:ddd dd MMM}" + (row.Record.DueAt.Date != row.Record.CompletedAt.Date ? $" · for {row.Record.DueAt:dd MMM} renewal" : ""), 10, "Muted");
                 s.TextTrimming = TextTrimming.CharacterEllipsis; text.Children.Add(s);
                 Grid.SetColumn(text, 1); grid.Children.Add(text);
-                var amount = Small(row.Record.Amount is { } a ? $"{SubscriptionLedger.Money(a, row.Record.Currency)} {row.Record.Currency}" : "No amount", 11.5, "Cream", FontWeights.SemiBold);
+                var amount = Small(row.Record.Amount is { } a ? (SubscriptionLedger.ValidAmount(a) ? $"{SubscriptionLedger.Money(a, row.Record.Currency)} {row.Record.Currency}" : "Not counted") : "No amount", 11.5, "Cream", FontWeights.SemiBold);
                 amount.VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(amount, 2); grid.Children.Add(amount);
                 SubscriptionContent.Children.Add(new Border { Background = Hex("#82FFFFFF"), BorderBrush = Hex("#B8FFFFFF"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 0, 3), Child = grid });
             }
@@ -422,6 +422,7 @@ public partial class ReminderWorkspace
 
     internal void OpenMarkPaid(ReminderItem item)
     {
+        if (!ReminderSchedule.CanComplete(item)) return;
         var body = DialogBody($"Mark paid · {item.Title}", $"Renewal {item.DueAt:ddd dd MMM yyyy} · {RepeatShort(item)}");
         var amount = new TextBox { Style = (Style)FindResource("InputBox"), MinHeight = 30, Text = item.Amount?.ToString("0.##", CultureInfo.CurrentCulture) ?? "" };
         var currency = new TextBox { Style = (Style)FindResource("InputBox"), MinHeight = 30, Width = 54, MaxLength = 3, Margin = new Thickness(6, 0, 0, 0), Text = item.Currency };
@@ -431,15 +432,21 @@ public partial class ReminderWorkspace
         var date = new DatePicker { Style = (Style)FindResource("GlassDatePicker"), Height = 30, SelectedDate = DateTime.Today, SelectedDateFormat = DatePickerFormat.Short, DisplayDateStart = new DateTime(1900, 1, 1), DisplayDateEnd = DateTime.Today };
         AutomationProperties.SetName(date, "Paid on"); DateEntryGuard.Attach(date);
         body.Children.Add(DialogField("Paid on", date));
-        var next = item.Repeat == RepeatUnit.None ? "This one-time charge will be marked done." : $"Next renewal stays {ReminderSchedule.Occurrence(item, item.OccurrenceIndex + 1):ddd dd MMM yyyy}.";
+        var nextDate = ReminderSchedule.Occurrence(item, item.OccurrenceIndex + 1);
+        var next = item.Repeat == RepeatUnit.None ? "This one-time charge will be marked done."
+            : AlertPlan.BillingStopped(item, nextDate) ? "This is the last unpaid renewal."
+            : $"Next renewal stays {nextDate:ddd dd MMM yyyy}.";
         body.Children.Add(Hint($"{next} The plan price doesn’t change. Recorded in History as confirmed."));
         var error = Small("", 11, "ErrorText"); error.TextWrapping = TextWrapping.Wrap; body.Children.Add(error);
+        amount.TextChanged += (_, _) => error.Text = "";
         body.Children.Add(DialogActions("Cancel", "Mark paid", "GoldButton", () =>
         {
+            error.Text = "";
             decimal? paid = null;
             if (!string.IsNullOrWhiteSpace(amount.Text))
             {
                 if (!decimal.TryParse(amount.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var value) || value < 0) { error.Text = "Enter a non-negative amount."; amount.Focus(); return false; }
+                if (!SubscriptionLedger.ValidAmount(value)) { error.Text = "Amount too large. Check the price."; amount.Focus(); return false; }
                 paid = value;
             }
             var code = currency.Text.Trim().ToUpperInvariant();
@@ -462,6 +469,7 @@ public partial class ReminderWorkspace
         var error = Small("", 11, "ErrorText"); body.Children.Add(error);
         body.Children.Add(DialogActions("Keep active", "Mark cancelled", "DangerButton", () =>
         {
+            error.Text = "";
             if (!QuickAddWindow.TryReadPickerDate(date, out var day) || day is not { } stop) { error.Text = "Choose a valid date."; date.Focus(); return false; }
             return ChangeSubscription(item, copy => SubscriptionLedger.SetBilling(copy, BillingStatus.Cancelled, stop), $"{item.Title} marked cancelled from {stop:dd MMM}.");
         }));
@@ -494,13 +502,18 @@ public partial class ReminderWorkspace
         var no = new Button { Content = cancel, Style = (Style)FindResource("FlatButton"), Height = 30, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(0, 0, 6, 0), IsCancel = true };
         no.Click += (_, _) => CloseSubscriptionDialog();
         var yes = new Button { Content = confirm, Style = (Style)FindResource(confirmStyle), Height = 30, Padding = new Thickness(12, 0, 12, 0), IsDefault = true };
-        yes.Click += (_, _) => { if (onConfirm()) CloseSubscriptionDialog(); };
+        yes.Click += (_, _) =>
+        {
+            HideToast(null, EventArgs.Empty);
+            if (onConfirm()) CloseSubscriptionDialog();
+        };
         row.Children.Add(no); row.Children.Add(yes);
         return row;
     }
 
     private void ShowSubscriptionDialog(StackPanel body, UIElement focus)
     {
+        HideToast(null, EventArgs.Empty);
         SubscriptionDialog.Child = body;
         SubscriptionOverlay.Visibility = Visibility.Visible;
         Dispatcher.BeginInvoke(() => focus.Focus(), DispatcherPriority.Input);
@@ -526,7 +539,8 @@ public partial class ReminderWorkspace
         catch (Exception ex)
         {
             _state.Reminders[index] = item;
-            ShowToast("Couldn’t save. Nothing changed — try again. " + ex.Message);
+            ShowToast("Couldn’t save. Nothing changed. Try again.", failed: true);
+            SubscriptionToastText.ToolTip = ex.Message;
             return false;
         }
         Refresh(); Changed?.Invoke();
@@ -540,9 +554,10 @@ public partial class ReminderWorkspace
         return true;
     }
 
-    private void ShowToast(string text)
+    private void ShowToast(string text, bool failed = false)
     {
-        SubscriptionToastText.Text = "✓  " + text;
+        SubscriptionToastText.Text = (failed ? "⚠  " : "✓  ") + text;
+        SubscriptionToastText.Foreground = Color(failed ? "ErrorText" : "Cream");
         SubscriptionToastText.ToolTip = text;
         SubscriptionToast.Visibility = Visibility.Visible;
         _toastTimer.Stop();

@@ -179,8 +179,9 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
             content.Children.Add(Line($"{item.NextServiceKm:N0} km", 12));
         else if (item.Amount.HasValue) content.Children.Add(Line(item.AmountLabel, 11.5));
         else if (item.Repeat != RepeatUnit.None) content.Children.Add(Line(item.RepeatLabel, 11.5, "Muted"));
-        var body = new Button { Content = content, Style = (Style)FindResource("ReminderTileButton"), Background = Color("IrisCard"), BorderBrush = overdue ? Brushes.IndianRed : Color("GlassEdge"), ToolTip = $"{item.Title}\n{item.KindLabel} · {item.DueAt:dd MMM yyyy, HH:mm}\n{ReminderSchedule.Status(item, now)}\nClick to view or edit details." };
-        AutomationProperties.SetName(body, $"View or edit {item.Title}, {ReminderSchedule.Status(item, now)}, due {item.DueAt:D}");
+        var description = stopped ? item.KindLabel : $"{item.KindLabel} · {item.DueAt:dd MMM yyyy, HH:mm}";
+        var body = new Button { Content = content, Style = (Style)FindResource("ReminderTileButton"), Background = Color("IrisCard"), BorderBrush = overdue ? Brushes.IndianRed : Color("GlassEdge"), ToolTip = $"{item.Title}\n{description}\n{fullStatus}\nClick to view or edit details." };
+        AutomationProperties.SetName(body, $"View or edit {item.Title}, {fullStatus}" + (stopped ? "" : $", due {item.DueAt:D}"));
         body.Click += (_, _) => Edit(item);
         var more = new Button { Content = "⋯", Style = (Style)FindResource("FlatButton"), Width = 26, Height = 24, Padding = new Thickness(0), FontSize = 16, HorizontalAlignment = System.Windows.HorizontalAlignment.Right, VerticalAlignment = System.Windows.VerticalAlignment.Top, Margin = new Thickness(0, 3, 4, 0), ToolTip = "Reminder actions" };
         AutomationProperties.SetName(more, $"Actions for {item.Title}");
@@ -246,7 +247,13 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
 
     private void Complete(ReminderItem item)
     {
+        if (!ReminderSchedule.CanComplete(item)) return;
         if (item.Kind == ReminderKind.OilChange) { Edit(item, service: true); return; }
+        if (item.Kind == ReminderKind.Subscription && item.Amount is { } price && !SubscriptionLedger.ValidAmount(price))
+        {
+            Edit(item);
+            return;
+        }
         Change(item, copy => ReminderSchedule.Complete(copy, DateTime.Now));
     }
 
@@ -254,7 +261,7 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
     {
         var menu = new ContextMenu();
         void Add(string label, Action action) { var option = new MenuItem { Header = label }; option.Click += (_, _) => action(); menu.Items.Add(option); }
-        if (!item.Completed)
+        if (ReminderSchedule.CanComplete(item))
         {
             Add(item.Kind == ReminderKind.OilChange ? "Log oil change" : item.Kind is ReminderKind.CreditCard or ReminderKind.Bill ? "Mark paid" : item.Kind == ReminderKind.Invoice ? "Submitted" : "Done", () => Complete(item));
             var snooze = new MenuItem { Header = "Snooze" };

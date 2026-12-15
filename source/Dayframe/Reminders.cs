@@ -120,6 +120,9 @@ public static class ReminderSchedule
     /// <summary>True when the current unpaid renewal falls on or after a scheduled billing stop.</summary>
     public static bool RenewalsStopped(ReminderItem item) => AlertPlan.BillingStopped(item, item.DueAt);
 
+    // Use the unpaid period, not the payment date. Debt from before a stop is still payable.
+    public static bool CanComplete(ReminderItem item) => !item.Completed && !RenewalsStopped(item);
+
     public static bool NeedsAttention(ReminderItem item, DateTime now)
     {
         if (!item.Enabled || item.Completed || item.SnoozeUntil > now) return false;
@@ -194,6 +197,12 @@ public static class ReminderSchedule
 
     public static void Complete(ReminderItem item, DateTime now)
     {
+        if (!CanComplete(item)) return;
+        if (item.Kind == ReminderKind.Subscription)
+        {
+            SubscriptionLedger.MarkPaid(item, now, item.Amount, item.Currency);
+            return;
+        }
         item.History.Add(new ReminderRecord { DueAt = item.DueAt, CompletedAt = now, Amount = item.Amount, Currency = item.Currency, OdometerKm = item.CurrentKm });
         item.SnoozeUntil = null;
         item.LastNotificationKey = "";

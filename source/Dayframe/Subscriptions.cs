@@ -33,6 +33,11 @@ public static class SubscriptionLedger
 {
     public const int WindowDays = 30;
 
+    // Leave room to annualize daily prices and sum a full list of plans in decimal.
+    // Old libraries can contain any decimal. Exclude unusable prices without rewriting them.
+    public static readonly decimal MaxAmount = decimal.Floor(decimal.MaxValue / int.MaxValue / 365m);
+    public static bool ValidAmount(decimal amount) => amount >= 0 && amount <= MaxAmount;
+
     public static SubscriptionState StateOf(ReminderItem item, DateTime now) => item.BillingStatus switch
     {
         BillingStatus.Trial => SubscriptionState.Trial,
@@ -46,7 +51,7 @@ public static class SubscriptionLedger
     /// <summary>Recurring cost of an active plan per year, and whether it is an estimate (weekly/daily).</summary>
     public static (decimal Yearly, bool Estimated)? YearlyCost(ReminderItem item)
     {
-        if (item.Amount is not { } price || item.Repeat == RepeatUnit.None) return null;
+        if (item.Amount is not { } price || !ValidAmount(price) || item.Repeat == RepeatUnit.None) return null;
         var every = Math.Clamp(item.RepeatEvery, 1, 999);
         return item.Repeat switch
         {
@@ -58,7 +63,7 @@ public static class SubscriptionLedger
         };
     }
 
-    public static decimal MonthlyCost(ReminderItem item) => item.Repeat == RepeatUnit.Monthly && item.Amount is { } price
+    public static decimal MonthlyCost(ReminderItem item) => item.Repeat == RepeatUnit.Monthly && item.Amount is { } price && ValidAmount(price)
         ? price / Math.Clamp(item.RepeatEvery, 1, 999)
         : (YearlyCost(item)?.Yearly ?? 0m) / 12m;
 
@@ -88,18 +93,17 @@ public static class SubscriptionLedger
             var currency = CurrencyOf(item);
             if (!totals.ContainsKey(currency)) totals[currency] = default;
             var t = totals[currency];
+            decimal? amount = item.Amount is { } price && ValidAmount(price) ? price : null;
 
             if (state == SubscriptionState.Active)
             {
                 // A plan with no price is never treated as free, one-time charges included.
-                if (item.Amount == null) missing.Add(item);
-                else if (item.Repeat != RepeatUnit.None)
+                if (amount == null) missing.Add(item);
+                else if (YearlyCost(item) is { } cost)
                 {
-                    try
-                    {
-                        if (YearlyCost(item) is { } cost) { t.Y += cost.Yearly; t.M += MonthlyCost(item); t.Est |= cost.Estimated; }
-                    }
-                    catch (OverflowException) { /* An amount too large to total is left out instead of breaking the dashboard. */ }
+                    t.Y += cost.Yearly;
+                    t.M += MonthlyCost(item);
+                    t.Est |= cost.Estimated;
                 }
             }
 
@@ -115,18 +119,18 @@ public static class SubscriptionLedger
                 var owed = fromToday - first;
                 if (owed > 0)
                 {
-                    overdue.Add(new SubscriptionEntry(item, SubscriptionEntryKind.Renew, ReminderSchedule.Occurrence(item, first), item.Amount, currency, first, owed));
+                    overdue.Add(new SubscriptionEntry(item, SubscriptionEntryKind.Renew, ReminderSchedule.Occurrence(item, first), amount, currency, first, owed));
                     t.OverN += owed;
-                    if (item.Amount is { } a) try { t.Over += a * owed; } catch (OverflowException) { }
+                    if (amount is { } a) try { t.Over += a * owed; } catch (OverflowException) { }
                 }
                 for (var period = Math.Max(fromToday, first); period < fromEnd; period++)
                 {
-                    upcoming.Add(new SubscriptionEntry(item, SubscriptionEntryKind.Renew, ReminderSchedule.Occurrence(item, period), item.Amount, currency, period));
+                    upcoming.Add(new SubscriptionEntry(item, SubscriptionEntryKind.Renew, ReminderSchedule.Occurrence(item, period), amount, currency, period));
                     t.DueN++;
-                    if (item.Amount is { } a) try { t.Due += a; } catch (OverflowException) { }
+                    if (amount is { } a) t.Due += a;
                 }
                 if (fromEnd < stop && ReminderSchedule.Occurrence(item, fromEnd) is var next && next != DateTime.MaxValue)
-                    later.Add(new SubscriptionEntry(item, SubscriptionEntryKind.Renew, next, item.Amount, currency, fromEnd));
+                    later.Add(new SubscriptionEntry(item, SubscriptionEntryKind.Renew, next, amount, currency, fromEnd));
             }
             // Cancellation deadlines are dates to act on, never money, and match Calendar: a rolling deadline
             // is listed for every period whose deadline falls in the window, even when its renewal falls after it.
@@ -187,7 +191,7 @@ public static class SubscriptionLedger
             .OrderByDescending(g => g.Key)
             .Select(g => new PaymentMonth(g.Key,
                 g.OrderByDescending(p => p.Record.CompletedAt).ToList(),
-                g.Where(p => p.Record.Amount != null)
+                g.Where(p => p.Record.Amount is { } value && ValidAmount(value))
                     .GroupBy(p => string.IsNullOrWhiteSpace(p.Record.Currency) ? "VND" : p.Record.Currency.ToUpperInvariant())
                     .OrderByDescending(c => c.Key == "VND").ThenBy(c => c.Key, StringComparer.Ordinal)
                     .Select(c => (c.Key, c.Sum(p => p.Record.Amount!.Value))).ToList()))
@@ -197,6 +201,7 @@ public static class SubscriptionLedger
     /// <summary>Records a confirmed payment for the current period and moves to the next one on its original anchor.</summary>
     public static void MarkPaid(ReminderItem item, DateTime paidAt, decimal? amount, string currency)
     {
+        if (!ReminderSchedule.CanComplete(item) || (amount is { } value && !ValidAmount(value))) return;
         item.History.Add(new ReminderRecord { DueAt = item.DueAt, CompletedAt = paidAt, Amount = amount, Currency = string.IsNullOrWhiteSpace(currency) ? item.Currency : currency.ToUpperInvariant(), OdometerKm = item.CurrentKm });
         item.SnoozeUntil = null;
         item.LastNotificationKey = "";

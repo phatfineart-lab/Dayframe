@@ -4,7 +4,7 @@ A small Windows widget for family photos, quotes, focus timers, reminders, tasks
 
 ## Development snapshot
 
-Phase 6 adds Today and Global Quick Add. See the [remote handoff](HANDOFF.md) for the [two known Quick Add issues](docs/handoff/01-QA-Phase6.md), [Phase 7 brief](docs/handoff/02-Brief-Phase7.md), [starter prompt](docs/handoff/00-Prompt.md) and [Windows QA runbook](docs/handoff/03-Runbook.md).
+Phase 7 adds scheduled alerts and a subscription dashboard to Today and Global Quick Add. See the [handoff](HANDOFF.md) for billing rules and verification results, and the [Windows QA runbook](docs/handoff/03-Runbook.md) for isolated tests.
 
 ## Build on Windows
 

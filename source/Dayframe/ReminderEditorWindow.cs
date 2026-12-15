@@ -442,6 +442,7 @@ public sealed class ReminderEditorWindow : Window
         if (_moneyGroup.Visibility == Visibility.Visible && !string.IsNullOrWhiteSpace(_amount.Text))
         {
             if (!decimal.TryParse(_amount.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var parsed) || parsed < 0) { Error("Enter a non-negative amount using your Windows number format.", _amount); return; }
+            if (SelectedKind == ReminderKind.Subscription && !SubscriptionLedger.ValidAmount(parsed)) { Error("Amount too large. Check the price.", _amount); return; }
             amount = parsed;
         }
         var currency = _currency.Text.Trim().ToUpperInvariant();

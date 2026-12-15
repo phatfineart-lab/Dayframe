@@ -1,14 +1,14 @@
 # Dayframe · Remote developer handoff
 
-## Current assignment · Phase 7 corrections
+## Phase 7 · Windows verification
 
-**Fixes ready for Windows verification · 2026-12-15** — Every confirmed P1 and P2 finding has a fix and a regression test. The [fix report](docs/handoff/07-Fixes-Phase7.md) lists cause, change and test per issue. The Release build compiled and the Phase 7 logic and QA regression checks passed on Linux. Run the four DayframeSmoke suites on Windows with the [runbook](docs/handoff/03-Runbook.md) before merge approval.
+**2026-12-15 15:32 +07:00** · The Hoplite branch added Smart Reminders and the Subscription Dashboard. The [approved design](docs/handoff/04-Proposal-Phase7.md), [original QA](docs/handoff/05-QA-Phase7.md), [first fix brief](docs/handoff/06-Prompt-Phase7.md) and [Hoplite report](docs/handoff/07-Fixes-Phase7.md) document the review history.
 
-**Windows QA · 2026-12-15 12:58 +07:00** — Review branch `hoplite/abdera-6534bf52`, application baseline `75ccd2c`. Read the [fix brief](docs/handoff/06-Prompt-Phase7.md) and [reproduction steps](docs/handoff/05-QA-Phase7.md) first. The [Phase 7 design and decisions](docs/handoff/04-Proposal-Phase7.md) were approved on 15 December 2026. The original Phase 6 assignment below is historical.
+The follow-up fixes a second payment path. Choosing **Done** on a cancelled reminder could record a payment after the stop date. Both completion and payment now check the due date against the effective stop. Test that a debt before the stop can be paid exactly once and the next period cannot be recorded, including after reloading. Existing history stays intact.
 
-The Windows Release build and default, gallery and timer-alarm suites passed. The visual suite failed on Quick Add date validation. Separate checks found billing and cancellation inconsistencies, missing periods in subscription totals and compact layout defects. See the [isolated Windows results](docs/handoff/evidence/phase7/Windows.md) for the difference between the original suites and diagnostic runs.
+Payment failures roll back and show a warning. Retry clears stale errors. Invalid legacy amounts are excluded from totals without modifying stored records. The visual tests wait for the date picker to restore rejected text, resume paused plans under All and scroll to the full alert preview.
 
-Fix the cancellation and pause cases first, then complete the remaining checks in the brief. Preserve the 420 × 440 DIP layout and existing user data. Return the branch commit, test results and synthetic captures for review. Do not merge or deploy.
+Windows .NET 8 Release build and all four [DayframeSmoke suites](docs/handoff/03-Runbook.md) passed on an isolated desktop with synthetic data. The 420 × 440 DIP layout is unchanged. Physical sound, OS notification delivery, real global hotkeys and multi-monitor behavior remain outside automated coverage. Source verification only. No installation or data migration.
 
 ## Historical context · Phase 6
 
@@ -23,7 +23,7 @@ The [Phase 6 QA report](docs/handoff/01-QA-Phase6.md), [Phase 7 product brief](d
 
 ## How to work remotely
 
-1. Use this checkout as the complete project root. Continue on the existing Hoplite review branch. Keep the two bug fixes and regression tests separate from 7A (Smart Reminders) and 7B (Subscription Dashboard). Report the base commit and send a diff or review branch as authorized. Do not merge to main, publish builds or deploy to a user's desktop.
+1. Use this checkout as the complete project root. Start new assignments from the latest approved baseline. Report the base commit and send a diff or review branch as authorized. Do not merge to main, publish builds or deploy to a user's desktop.
 2. On Linux or macOS, inspect C#, XAML and tests and make standalone SVG/HTML mockups with synthetic content. With .NET 8 and Windows targeting packs available, an optional compile check is `dotnet build source/DayframeSmoke/DayframeSmoke.csproj -c Release -p:EnableWindowsTargeting=true`. Report any missing targeting packs. WPF runtime and isolated desktop checks require Windows. Label those pending until run there.
 3. On Windows, follow the [runbook](docs/handoff/03-Runbook.md). Do not launch the widget on an active user desktop or let tests touch real data. Use DayframeSmoke with its temporary storage and simulated hotkey service. Keep the import helper at repository root.
 4. Share the test results and screenshots for UI review. Identify untested behavior explicitly. Keep generated builds, local paths, credentials, private photos and state out of Git.
