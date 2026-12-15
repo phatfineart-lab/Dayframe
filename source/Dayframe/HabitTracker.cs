@@ -1,11 +1,14 @@
+using System.Text.Json.Serialization;
+
 namespace Dayframe;
 
-public readonly record struct HabitProgress(int Count, int Target);
+public readonly record struct HabitProgress([property: JsonRequired] int Count, int Target);
 
 public sealed class HabitHistory
 {
     // Days before Start are isolated observations, not evidence of continuous tracking.
     public required DateOnly Start { get; init; }
+    [JsonRequired] // A missing collection is damaged history. An empty collection is a valid first day.
     public Dictionary<DateOnly, HabitProgress> Days { get; init; } = [];
 }
 

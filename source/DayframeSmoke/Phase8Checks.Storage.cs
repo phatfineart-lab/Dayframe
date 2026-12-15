@@ -29,6 +29,25 @@ internal static partial class Phase8Checks
                   {"Id":"future","Title":"Future","Count":1,"ProgressDate":"{{today.AddDays(1):yyyy-MM-dd}}"}
                 ],"OneTimeTasks":[{"Id":"once","Title":"Done","Count":1,"ProgressDate":"{{old:yyyy-MM-dd}}"}]}
                 """;
+            // Bad history must enter recovery, never become an apparently valid set of missed days.
+            var valid = new ChecklistTask { Id = "x", Title = "A", Habit = new HabitHistory { Start = old } };
+            valid.Habit.Days[old] = new(1, 1);
+            var row = JsonSerializer.Serialize(valid);
+            foreach (var bad in new[]
+            {
+                row + "," + row,
+                row.Replace("\"Days\":", "\"LostDays\":"),
+                row.Replace("\"Count\":1", "\"LostCount\":1"),
+                row.Replace(old.ToString("yyyy-MM-dd") + "\":", today.ToString("yyyy-MM-dd") + "\":"),
+                row.Replace("\"ProgressDate\":", "\"LostDate\":")
+            })
+            {
+                var damaged = "{\"DailyTasks\":[" + bad + "]}";
+                File.WriteAllText(path, damaged);
+                try { store.Load(deferDailyRollover: true); throw new Exception("Accepted ambiguous habit history."); }
+                catch (InvalidDataException) { }
+                Check(File.ReadAllText(path) == damaged, "Damaged Daily file was overwritten.");
+            }
             File.WriteAllText(path, legacy);
             using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
                 archive.CreateEntryFromFile(path, "library.json");

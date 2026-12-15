@@ -216,13 +216,22 @@ public sealed class LibraryStore
         if (root.TryGetProperty("DailyTasks", out var tasks))
         {
             if (tasks.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Damaged Daily collection.");
+            var ids = new HashSet<string>(StringComparer.Ordinal);
             int i = 0;
             foreach (var entry in tasks.EnumerateArray())
             {
                 var task = state.DailyTasks[i++] ?? throw new InvalidDataException("Missing daily task.");
                 // The constructor default is for a new task, not proof of progress in an old file.
                 if (!entry.TryGetProperty("ProgressDate", out _)) task.ProgressDate = default;
+                // Check-ins target an ID and the active date lives outside Days. Never let an
+                // ambiguous backup silently attach another habit's results or erase a saved day.
+                if (!string.IsNullOrEmpty(task.Id) && !ids.Add(task.Id))
+                    throw new InvalidDataException("Duplicate Daily task ID.");
                 if (task.Habit is { } h && (h.Start == default || h.Days == null ||
+                    !entry.TryGetProperty("Id", out _) || string.IsNullOrWhiteSpace(task.Id) ||
+                    task.ProgressDate == default || h.Days.ContainsKey(DateOnly.FromDateTime(task.ProgressDate)) ||
+                    !entry.TryGetProperty("Target", out _) || !entry.TryGetProperty("Count", out _) ||
+                    task.Target is < 1 or > 999 || task.Count < 0 || task.Count > task.Target ||
                     h.Days.Any(p => p.Key == default || p.Value.Target is < 1 or > 999 ||
                         p.Value.Count < 0 || p.Value.Count > p.Value.Target)))
                     throw new InvalidDataException("Damaged habit history.");

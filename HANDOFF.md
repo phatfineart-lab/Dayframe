@@ -2,6 +2,8 @@
 
 ## Phase 8 · Habit Tracker
 
+**2026-12-15 18:23 +07:00** · Resumed from dea352b. Daily now rejects duplicate IDs, missing history and conflicting live dates before loading or importing. A damaged primary stays intact. Windows Release build and isolated default smoke passed, including five damaged fixtures. Next, check compact calendar spacing and distinguish pre-tracking dates.
+
 **Implementation · 2026-12-15** · Branch `feature/phase-8-habit-tracker` starts at the [approved design](docs/handoff/08-Brief-Phase8.md) (`5db0933`). Daily opens on Checklist. Habits, Month and the day inspector are read-only. Check in on Checklist or Today.
 
 The optional Daily-only history stores local dates, counts and goals. The live day stays in Count/ProgressDate. A Phase 7 observation before the upgrade is preserved separately; gaps before continuous tracking are not misses. During restore, local results (including zero) win. Keep the previous library and backup until verification is complete.
