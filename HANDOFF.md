@@ -2,7 +2,11 @@
 
 ## Phase 8 · Habit Tracker
 
-**2026-12-15 17:41 +07:00** · The owner approved the [Habit Tracker brief and concept](docs/handoff/08-Brief-Phase8.md). This update contains documentation and design references only.
+**Implementation · 2026-12-15** · Branch `feature/phase-8-habit-tracker` starts at the [approved design](docs/handoff/08-Brief-Phase8.md) (`5db0933`). Daily opens on Checklist. Habits, Month and the day inspector are read-only. Check in on Checklist or Today.
+
+The optional Daily-only history stores local dates, counts and goals. The live day stays in Count/ProgressDate. A Phase 7 observation before the upgrade is preserved separately; gaps before continuous tracking are not misses. During restore, local results (including zero) win. Keep the previous library and backup until verification is complete.
+
+The Linux Release cross-build and isolated logic checks passed. On Windows, run all four suites via the runbook. Default includes migration and restart checks. Visual covers both check-in surfaces, rollover from the tray, failed writes, repeated restore and navigation. Compare `phase8-{checklist,week,month,workout,partial,six-rows,empty,long-name}.png` with the references below. Verify 100/125/150% DPI, keyboard focus and deletion confirmation on a dedicated test desktop. Only the new captures count as implementation evidence.
 
 Start with the [Hoplite instructions](docs/handoff/09-Prompt-Hoplite.md) and the [Windows runbook](docs/handoff/03-Runbook.md). Create a feature branch from the latest main. Keep the nine tabs and the 420 × 440 DIP window. Preserve Daily progress before the date changes.
 
