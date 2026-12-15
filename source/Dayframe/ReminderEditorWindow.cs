@@ -168,7 +168,7 @@ public sealed class ReminderEditorWindow : Window
     private void Save()
     {
         if (string.IsNullOrWhiteSpace(_title.Text)) { Error("Enter a name for this reminder.", _title); return; }
-        if (_due.SelectedDate is not { } date || date.Year < 1900 || date.Year > 2099) { Error("Choose a valid due date (1900–2099).", _due); return; }
+        if (!QuickAddWindow.TryReadPickerDate(_due, out var typedDue) || typedDue is not { Year: >= 1900 and <= 2099 } date) { Error("Choose a valid due date (1900–2099).", _due); return; }
         if (!TimeSpan.TryParseExact(_time.Text.Trim(), @"hh\:mm", CultureInfo.InvariantCulture, out var time) || time.TotalHours >= 24) { Error("Enter a time such as 09:00 or 18:30.", _time); return; }
         var every = 1;
         if (SelectedRepeat != RepeatUnit.None && (!int.TryParse(_every.Text, out every) || every < 1 || every > 999)) { Error("Repeat every must be between 1 and 999.", _every); return; }
@@ -184,7 +184,9 @@ public sealed class ReminderEditorWindow : Window
         var dueAt = date.Date.Add(time);
         int? cancelDays = null;
         DateTime? fixedCancelAt = null;
-        if (SelectedKind == ReminderKind.Subscription && _cancel.SelectedDate is { } cancel)
+        DateTime? typedCancel = null;
+        if (SelectedKind == ReminderKind.Subscription && !QuickAddWindow.TryReadPickerDate(_cancel, out typedCancel)) { Error("Enter a valid cancellation date, or clear it.", _cancel); return; }
+        if (SelectedKind == ReminderKind.Subscription && typedCancel is { } cancel)
         {
             if (_relativeCancel.IsChecked == true)
             {

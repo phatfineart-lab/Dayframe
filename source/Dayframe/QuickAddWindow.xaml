@@ -227,6 +227,14 @@
             </DockPanel>
           </StackPanel>
 
+          <!-- Advanced fields kept from More options after a failed save -->
+          <Border x:Name="KeptBanner" Visibility="Collapsed" Background="#A8FFFFFF" BorderBrush="White" BorderThickness="1" CornerRadius="9" Padding="8,4" Margin="0,0,0,8">
+            <DockPanel>
+              <Button x:Name="KeptReviewButton" DockPanel.Dock="Right" Style="{StaticResource TodayLinkButton}" Content="Review…" Click="KeptReview_Click" AutomationProperties.Name="Review kept More options"/>
+              <TextBlock x:Name="KeptText" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+          </Border>
+
           <!-- Inline validation or save error (preserves draft) -->
           <Border x:Name="ErrorBanner" Visibility="Collapsed" Background="{StaticResource DangerSurface}" BorderBrush="{StaticResource DangerBorder}" BorderThickness="1" CornerRadius="9" Padding="8,5" Margin="0,0,0,8">
             <TextBlock x:Name="ErrorText" Foreground="{StaticResource ErrorText}" FontSize="11.5" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/>

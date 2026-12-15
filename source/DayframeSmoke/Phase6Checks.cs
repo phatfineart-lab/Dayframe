@@ -12,7 +12,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-internal static class Phase6Checks
+internal static partial class Phase6Checks
 {
     public static void Logic()
     {
@@ -363,6 +363,7 @@ internal static class Phase6Checks
                 "More options ReminderEditorWindow did not initialize from Quick Add draft.");
             fullEditor.Close();
             Check(live.Reminders.Count == beforeRemCount, "Canceling More options reminder editor created a reminder.");
+            await MoreOptionsRegression(window, store, live, captureDir);
 
             // T08: Simulated disk save failure rolls back state, preserves draft, then succeeds on retry.
             qa = window.OpenQuickAdd(fromHotkey: false);

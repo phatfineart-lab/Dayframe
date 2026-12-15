@@ -32,6 +32,8 @@ public partial class QuickAddWindow : Window
     private bool _loading;
     private bool _submitting;
     private bool _submitted;
+    // Full More options result, kept across failed saves so both retry paths reuse every field.
+    private ReminderItem? _advancedDraft;
 
     public QuickAddKind CurrentKind =>
         ReminderMode.IsChecked == true ? QuickAddKind.Reminder
@@ -162,6 +164,7 @@ public partial class QuickAddWindow : Window
         ReminderFields.Visibility = kind == QuickAddKind.Reminder ? Visibility.Visible : Visibility.Collapsed;
         DailyFields.Visibility = kind == QuickAddKind.Daily ? Visibility.Visible : Visibility.Collapsed;
         MoreOptionsButton.Visibility = kind == QuickAddKind.Reminder ? Visibility.Visible : Visibility.Collapsed;
+        KeptBanner.Visibility = kind == QuickAddKind.Reminder && _advancedDraft != null ? Visibility.Visible : Visibility.Collapsed;
         FooterHint.Visibility = kind == QuickAddKind.Reminder ? Visibility.Collapsed : Visibility.Visible;
         SaveButton.Content = kind switch
         {
@@ -416,32 +419,61 @@ public partial class QuickAddWindow : Window
         return true;
     }
 
-    private ReminderItem BuildReminderDraft(bool requireTitle, out string error, out FrameworkElement? badField)
+    /// <summary>Reads what the user typed rather than SelectedDate: WPF DatePicker silently reverts
+    /// unparsable text to the previous date, and Enter is handled before the picker commits.</summary>
+    internal static bool TryReadPickerDate(DatePicker picker, out DateTime? date)
+    {
+        date = null;
+        var text = picker.Text?.Trim() ?? "";
+        if (text.Length == 0) return true;
+        var culture = picker.Language.GetSpecificCulture();
+        if (picker.SelectedDate is { } selected &&
+            (string.Equals(selected.ToString("d", culture), text, StringComparison.CurrentCultureIgnoreCase) ||
+             string.Equals(selected.ToString("D", culture), text, StringComparison.CurrentCultureIgnoreCase)))
+        {
+            date = selected.Date;
+            return true;
+        }
+        if (!DateTime.TryParse(text, culture, DateTimeStyles.AllowWhiteSpaces, out var parsed)) return false;
+        date = parsed.Date;
+        return true;
+    }
+
+    /// <summary>Builds the reminder from the Quick Add fields on top of any kept More options draft.
+    /// Never substitutes a fallback date or time for invalid input.</summary>
+    private ReminderItem? TryBuildReminderDraft(bool requireTitle, out string error, out FrameworkElement? badField)
     {
         error = "";
         badField = null;
         var title = TitleBox.Text.Trim();
-        if (requireTitle && title.Length == 0) { error = "Enter a name for this reminder."; badField = TitleBox; }
-        var date = ReminderDatePicker.SelectedDate;
-        if (error.Length == 0 && (date == null || date.Value.Year < 1900 || date.Value.Year > 2099))
+        if (requireTitle && title.Length == 0) { error = "Enter a name for this reminder."; badField = TitleBox; return null; }
+        if (!TryReadPickerDate(ReminderDatePicker, out var date) || date is not { Year: >= 1900 and <= 2099 } due)
         {
             error = "Choose a valid due date (1900–2099).";
             badField = ReminderDatePicker;
+            return null;
         }
-        var time = new TimeOnly(9, 0);
-        if (error.Length == 0 && !MainWindow.TryParseClockTime(ReminderTimeBox.Text, out time))
+        if (!MainWindow.TryParseClockTime(ReminderTimeBox.Text, out var time))
         {
             error = "Enter a time such as 09:00 or 18:30.";
             badField = ReminderTimeBox;
+            return null;
+        }
+        var start = due.Date + time.ToTimeSpan();
+        if (_advancedDraft != null)
+        {
+            var kept = _advancedDraft.Copy();
+            kept.Title = title;
+            kept.ScheduleStart = start;
+            return kept;
         }
         var kind = SelectedReminderKind;
         var (repeat, every, lead) = ReminderEditorWindow.DefaultTemplateFor(kind);
-        var dueDate = date is { Year: >= 1900 and <= 2099 } validDate ? validDate.Date : DateTime.Today.AddDays(1);
         return new ReminderItem
         {
             Title = title,
             Kind = kind,
-            ScheduleStart = dueDate + time.ToTimeSpan(),
+            ScheduleStart = start,
             Repeat = repeat,
             RepeatEvery = every,
             LeadDays = lead,
@@ -454,15 +486,46 @@ public partial class QuickAddWindow : Window
 
     private bool SubmitReminder()
     {
-        var draft = BuildReminderDraft(requireTitle: true, out var error, out var badField);
-        if (error.Length > 0) { ShowError(error, badField); return false; }
-        if (!_host.TryAddReminder(draft, out var saveError))
-        {
-            ShowError(saveError, TitleBox);
-            return false;
-        }
-        return true;
+        var draft = TryBuildReminderDraft(requireTitle: true, out var error, out var badField);
+        if (draft == null) { ShowError(error, badField); return false; }
+        return SaveReminder(draft);
     }
+
+    private bool SaveReminder(ReminderItem draft)
+    {
+        if (_host.TryAddReminder(draft, out var saveError)) return true;
+        ShowError(_advancedDraft != null
+            ? "Couldn’t save, so nothing was added yet. Your reminder and its More options are kept. Choose Add reminder to try again."
+            : saveError, TitleBox);
+        return false;
+    }
+
+    private void KeepAdvancedDraft(ReminderItem result)
+    {
+        _advancedDraft = result.Copy();
+        _loading = true;
+        try
+        {
+            TitleBox.Text = result.Title;
+            ReminderDatePicker.SelectedDate = result.ScheduleStart.Date;
+            SetComboTime(ReminderTimeBox, result.ScheduleStart);
+            ReminderKindBox.SelectedValue = result.Kind;
+        }
+        finally { _loading = false; }
+        ReminderKindBox.IsEnabled = false;
+        ReminderKindBox.ToolTip = "Change the type in More options";
+        var parts = new List<string>();
+        if (result.Amount is { } amount) parts.Add($"{amount.ToString(amount == decimal.Truncate(amount) ? "N0" : "N2", CultureInfo.CurrentCulture)} {result.Currency}");
+        if (!string.IsNullOrWhiteSpace(result.Notes)) parts.Add("Note");
+        if (result.Repeat != RepeatUnit.None) parts.Add(result.RepeatLabel);
+        KeptText.Text = parts.Count == 0 ? "More options kept" : "More options kept · " + string.Join(" · ", parts);
+        KeptBanner.Visibility = Visibility.Visible;
+        UpdateTitlePlaceholder();
+    }
+
+    internal ReminderItem? AdvancedDraft => _advancedDraft?.Copy();
+
+    private void KeptReview_Click(object sender, RoutedEventArgs e) => MoreOptions_Click(sender, e);
 
     private bool SubmitDaily()
     {
@@ -485,7 +548,9 @@ public partial class QuickAddWindow : Window
     {
         if (_submitting || _submitted) return;
         ClearError();
-        var draft = BuildReminderDraft(requireTitle: false, out _, out _);
+        // Only a missing name may continue into the editor; invalid dates and times stay where they are.
+        var draft = TryBuildReminderDraft(requireTitle: false, out var error, out var badField);
+        if (draft == null) { ShowError(error, badField); return; }
         // Never persist before the user explicitly confirms inside ReminderEditorWindow.
         var editor = new ReminderEditorWindow(null, draft.Kind, draft.ScheduleStart.Date, service: false, draft: draft)
         {
@@ -497,15 +562,12 @@ public partial class QuickAddWindow : Window
             FocusDraft();
             return;
         }
+        KeepAdvancedDraft(editor.Result);
         _submitting = true;
         SaveButton.IsEnabled = false;
         try
         {
-            if (!_host.TryAddReminder(editor.Result, out var saveError))
-            {
-                ShowError(saveError, TitleBox);
-                return;
-            }
+            if (!SaveReminder(_advancedDraft!)) return;
             _submitted = true;
             Close();
         }
