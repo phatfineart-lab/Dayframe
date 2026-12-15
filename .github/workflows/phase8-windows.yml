@@ -9,12 +9,28 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 16
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 8.0.x
+      - name: Enable client-area animation for the existing photo motion test
+        shell: pwsh
+        run: |
+          # Session only, on this disposable runner. Never persist a profile preference.
+          Add-Type -Name Motion -Namespace Smoke -MemberDefinition @'
+          [DllImport("user32.dll", EntryPoint="SystemParametersInfoW")]
+          public static extern bool Set(uint action, uint param, ref int enabled, uint flags);
+          '@
+          $motion = 0
+          if (![Smoke.Motion]::Set(0x1042, 0, [ref]$motion, 0)) { throw 'Cannot read animation setting' }
+          Write-Host "ClientAreaAnimation before setup: $motion"
+          if (!$motion) {
+            $motion = 1
+            if (![Smoke.Motion]::Set(0x1043, 0, [ref]$motion, 0)) { throw 'Cannot enable animation' }
+            if (![Smoke.Motion]::Set(0x1042, 0, [ref]$motion, 0) -or !$motion) { throw 'Animation still disabled' }
+          }
       - name: Build and run on private desktops
         shell: pwsh
         run: |
@@ -35,10 +51,36 @@ jobs:
             if ($LASTEXITCODE) { $failures += $suite }
           }
           if ($failures.Count) { throw "Failed: $failures" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: habit-captures
-          path: ${{ runner.temp }}/DayframeReview/visual/phase8-*.png
+          path: |
+            ${{ runner.temp }}/DayframeReview/visual/phase8-*.png
+            ${{ runner.temp }}/DayframeReview/visual/daily-tasks.png
+          retention-days: 3
+          if-no-files-found: error
+  baseline:
+    runs-on: windows-2022
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 5db0933d4ec83a7574b7aa35d9205f00a13933c4
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - name: Capture the original Daily list on an isolated desktop
+        shell: pwsh
+        run: |
+          dotnet build source/DayframeSmoke/DayframeSmoke.csproj -c Release
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          $exe = Resolve-Path '.\source\DayframeSmoke\bin\Release\net8.0-windows\DayframeSmoke.exe'
+          & $exe --visual (Join-Path $env:RUNNER_TEMP 'Before')
+      - uses: actions/upload-artifact@v6
+        with:
+          name: daily-before
+          path: ${{ runner.temp }}/Before/daily-tasks.png
           retention-days: 3
           if-no-files-found: error
