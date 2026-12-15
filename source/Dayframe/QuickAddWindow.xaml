@@ -1,0 +1,250 @@
+<Window x:Class="Dayframe.QuickAddWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Dayframe Quick Add"
+        Icon="Assets/Dayframe.ico"
+        Width="344"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Loaded="Window_Loaded"
+        SizeChanged="Window_SizeChanged"
+        Closing="Window_Closing"
+        PreviewKeyDown="Window_PreviewKeyDown">
+  <Window.Resources>
+    <Style x:Key="QuickSegment" TargetType="RadioButton" BasedOn="{StaticResource DensityChoice}">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Segment" Background="Transparent" Height="28" CornerRadius="9" BorderThickness="1" BorderBrush="Transparent">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Segment" Property="Background" Value="#75FFFFFF"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Segment" Property="Background" Value="{DynamicResource IrisSelection}"/>
+                <Setter TargetName="Segment" Property="BorderBrush" Value="White"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="QuickDateChip" TargetType="RadioButton" BasedOn="{StaticResource DensityChoice}">
+      <Setter Property="FontSize" Value="11.2"/>
+      <Setter Property="Margin" Value="2,0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Chip" Background="{StaticResource GlassFill}" Height="27" CornerRadius="9" BorderThickness="1" BorderBrush="{StaticResource GlassEdge}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chip" Property="BorderBrush" Value="White"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource IrisSelection}"/>
+                <Setter TargetName="Chip" Property="BorderBrush" Value="White"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="QuickTimeCombo" TargetType="ComboBox">
+      <Setter Property="Foreground" Value="{StaticResource Cream}"/>
+      <Setter Property="FontFamily" Value="Segoe UI"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="IsEditable" Value="True"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusRing}"/>
+      <Setter Property="ItemContainerStyle" Value="{StaticResource ModernComboBoxItem}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Border x:Name="Shell" Background="#D9E5F5" BorderBrush="#B8FFFFFF" BorderThickness="1" CornerRadius="12" SnapsToDevicePixels="True">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="22"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="PART_EditableTextBox" Margin="8,0,0,0" Background="Transparent" BorderThickness="0"
+                         Foreground="{TemplateBinding Foreground}" CaretBrush="{StaticResource Gold}"
+                         VerticalContentAlignment="Center" Focusable="True"/>
+                <ToggleButton Grid.Column="1" Focusable="False" ClickMode="Press" Cursor="Hand"
+                              IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                  <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                      <Border Background="Transparent">
+                        <Path Data="M 0,0 L 3.8,3.8 L 7.6,0" Stroke="{StaticResource Gold}" StrokeThickness="1.5"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                    </ControlTemplate>
+                  </ToggleButton.Template>
+                </ToggleButton>
+                <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
+                  <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="220" Margin="0,3,0,0"
+                          Background="#EDF0FC" BorderBrush="#ACB5D8" BorderThickness="1" CornerRadius="10" Padding="3">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                      <ScrollViewer.Resources><Style TargetType="{x:Type ScrollBar}" BasedOn="{StaticResource DarkScrollBar}"/></ScrollViewer.Resources>
+                      <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                    </ScrollViewer>
+                  </Border>
+                </Popup>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shell" Property="BorderBrush" Value="#6767AB"/></Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter TargetName="Shell" Property="Background" Value="#F1F0FF"/>
+                <Setter TargetName="Shell" Property="BorderBrush" Value="{StaticResource FocusGold}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid Margin="6">
+    <Border CornerRadius="20" ClipToBounds="True" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1">
+      <Border.Background>
+        <ImageBrush ImageSource="Assets/GlassBokeh.png" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+      </Border.Background>
+      <Border.Effect>
+        <DropShadowEffect Color="#2A325C" BlurRadius="14" ShadowDepth="3" Opacity="0.28"/>
+      </Border.Effect>
+      <Grid x:Name="ShellRoot" SizeChanged="ShellRoot_SizeChanged">
+        <!-- Soft pastel glass veil painted without inflating SizeToContent height -->
+        <Border IsHitTestVisible="False">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0.8,1">
+              <GradientStop Color="#DAF1F4FF" Offset="0"/>
+              <GradientStop Color="#C6DCE8FB" Offset="0.55"/>
+              <GradientStop Color="#CEF3DFF7" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+        <Border CornerRadius="19" BorderBrush="#D0FFFFFF" BorderThickness="1" IsHitTestVisible="False"/>
+
+        <StackPanel Margin="14,12,14,13" TextElement.Foreground="{StaticResource Cream}">
+          <!-- Header (draggable) -->
+          <DockPanel Margin="0,0,0,9" MouseLeftButtonDown="Header_MouseLeftButtonDown" Background="Transparent">
+            <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Width="26" Height="26" Padding="0" FontSize="15" Content="×" Click="Cancel_Click" ToolTip="Cancel (Esc)" AutomationProperties.Name="Close Quick Add"/>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Path Data="M 11,2 L 5,2 Q 2,2 2,5 L 2,13 Q 2,16 5,16 L 13,16 Q 16,16 16,13 L 16,7 M 3,11 L 15,11 M 5.5,11 A 3.8,3.8 0 0 1 13,11 M 13.2,5.5 L 14.6,3.8"
+                    Stroke="{StaticResource Cream}" StrokeThickness="1.4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                    Width="17" Height="17" VerticalAlignment="Center" Margin="0,1,6,0"/>
+              <TextBlock Text="Quick Add" FontFamily="Georgia" FontSize="16.5" FontWeight="Bold" Foreground="{StaticResource Cream}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </DockPanel>
+
+          <!-- Mode switcher: Task / Reminder / Daily -->
+          <Border Background="#7AFFFFFF" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1" CornerRadius="12" Padding="3" Margin="0,0,0,9">
+            <UniformGrid Rows="1">
+              <RadioButton x:Name="TaskMode" Content="Task" Style="{StaticResource QuickSegment}" GroupName="QuickKind" IsChecked="True" Checked="Mode_Checked" AutomationProperties.Name="Task"/>
+              <RadioButton x:Name="ReminderMode" Content="Reminder" Style="{StaticResource QuickSegment}" GroupName="QuickKind" Checked="Mode_Checked" AutomationProperties.Name="Reminder"/>
+              <RadioButton x:Name="DailyMode" Content="Daily" Style="{StaticResource QuickSegment}" GroupName="QuickKind" Checked="Mode_Checked" AutomationProperties.Name="Daily"/>
+            </UniformGrid>
+          </Border>
+
+          <!-- Shared title input (preserved across mode switches) -->
+          <Grid Margin="0,0,0,9">
+            <TextBox x:Name="TitleBox" Style="{StaticResource InputBox}" Height="35" Padding="10,0" MaxLength="100"
+                     TextChanged="TitleBox_TextChanged" AutomationProperties.Name="Title"/>
+            <TextBlock x:Name="TitlePlaceholder" Text="What do you want to add?" Foreground="{StaticResource SubtleMuted}" FontSize="13"
+                       Margin="11,0,10,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
+
+          <!-- TASK OPTIONS -->
+          <StackPanel x:Name="TaskFields">
+            <UniformGrid Rows="1" Margin="-2,0,-2,7">
+              <RadioButton x:Name="TaskNoDate" Content="No date" Style="{StaticResource QuickDateChip}" GroupName="TaskDate" IsChecked="True" Checked="TaskDateChoice_Changed"/>
+              <RadioButton x:Name="TaskToday" Content="Today" Style="{StaticResource QuickDateChip}" GroupName="TaskDate" Checked="TaskDateChoice_Changed"/>
+              <RadioButton x:Name="TaskTomorrow" Content="Tomorrow" Style="{StaticResource QuickDateChip}" GroupName="TaskDate" Checked="TaskDateChoice_Changed"/>
+              <RadioButton x:Name="TaskPickDate" Content="Pick date" Style="{StaticResource QuickDateChip}" GroupName="TaskDate" Checked="TaskDateChoice_Changed"/>
+            </UniformGrid>
+            <DatePicker x:Name="TaskDatePicker" Style="{StaticResource GlassDatePicker}" Height="32" Margin="0,0,0,7" Visibility="Collapsed"
+                        SelectedDateFormat="Short" AutomationProperties.Name="Task date"/>
+            <Grid x:Name="TaskTimeRow" Visibility="Collapsed" Margin="0,0,0,7">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="78"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="78"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <ComboBox x:Name="TaskStartTime" Style="{StaticResource QuickTimeCombo}" Height="30" AutomationProperties.Name="Start time" ToolTip="Start time (HH:mm)"/>
+              <TextBlock x:Name="TaskTimeDash" Grid.Column="1" Text="–" VerticalAlignment="Center" Margin="6,0" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+              <ComboBox x:Name="TaskEndTime" Style="{StaticResource QuickTimeCombo}" Grid.Column="2" Height="30" AutomationProperties.Name="End time" ToolTip="End time (HH:mm)"/>
+              <CheckBox x:Name="TaskAllDay" Grid.Column="3" Content="All day" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0" Click="TaskAllDay_Click"/>
+            </Grid>
+          </StackPanel>
+
+          <!-- REMINDER OPTIONS -->
+          <StackPanel x:Name="ReminderFields" Visibility="Collapsed">
+            <Grid Margin="0,0,0,7">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="88"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="Due date" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="2,0,0,3"/>
+                <DatePicker x:Name="ReminderDatePicker" Style="{StaticResource GlassDatePicker}" Height="32" SelectedDateFormat="Short" AutomationProperties.Name="Reminder date"/>
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Time" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="2,0,0,3"/>
+                <ComboBox x:Name="ReminderTimeBox" Style="{StaticResource QuickTimeCombo}" Height="32" AutomationProperties.Name="Reminder time" ToolTip="Time (HH:mm)"/>
+              </StackPanel>
+            </Grid>
+            <TextBlock Text="Type" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Muted}" Margin="2,0,0,3"/>
+            <ComboBox x:Name="ReminderKindBox" Style="{StaticResource ReminderCombo}" Height="32" Margin="0,0,0,5" SelectionChanged="ReminderKind_Changed" AutomationProperties.Name="Reminder type"/>
+            <TextBlock x:Name="ReminderDefaultsHint" FontSize="11" Foreground="{StaticResource Muted}" Margin="2,0,0,7" TextWrapping="Wrap"/>
+          </StackPanel>
+
+          <!-- DAILY OPTIONS -->
+          <StackPanel x:Name="DailyFields" Visibility="Collapsed" Margin="0,0,0,7">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="GoalMinusButton" Style="{StaticResource FlatButton}" Width="30" Height="30" Padding="0" Content="−" FontSize="15" Click="GoalMinus_Click" AutomationProperties.Name="Decrease daily goal"/>
+                <TextBox x:Name="DailyGoalBox" Style="{StaticResource InputBox}" Width="54" Height="30" Margin="4,0" Text="1" MaxLength="3" HorizontalContentAlignment="Center" FontWeight="SemiBold" TextChanged="Input_ClearError" AutomationProperties.Name="Daily goal"/>
+                <Button x:Name="GoalPlusButton" Style="{StaticResource FlatButton}" Width="30" Height="30" Padding="0" Content="+" FontSize="15" Click="GoalPlus_Click" AutomationProperties.Name="Increase daily goal"/>
+              </StackPanel>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Daily goal" FontSize="12.5" FontWeight="SemiBold"/>
+                <TextBlock Text="1–999 · added to end of Daily" FontSize="10.8" Foreground="{StaticResource Muted}" Margin="0,1,0,0"/>
+              </StackPanel>
+            </DockPanel>
+          </StackPanel>
+
+          <!-- Inline validation or save error (preserves draft) -->
+          <Border x:Name="ErrorBanner" Visibility="Collapsed" Background="{StaticResource DangerSurface}" BorderBrush="{StaticResource DangerBorder}" BorderThickness="1" CornerRadius="9" Padding="8,5" Margin="0,0,0,8">
+            <TextBlock x:Name="ErrorText" Foreground="{StaticResource ErrorText}" FontSize="11.5" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/>
+          </Border>
+
+          <!-- Footer -->
+          <Border BorderBrush="#B0FFFFFF" BorderThickness="0,1,0,0" Padding="0,9,0,0">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="CancelButton" Style="{StaticResource FlatButton}" Content="Cancel" Height="31" Padding="11,0" Margin="0,0,6,0" Click="Cancel_Click"/>
+                <Button x:Name="SaveButton" Style="{StaticResource GoldButton}" Content="Add task" Height="31" Padding="13,0" Click="Save_Click"/>
+              </StackPanel>
+              <Button x:Name="MoreOptionsButton" Style="{StaticResource TodayLinkButton}" Content="More options…" VerticalAlignment="Center" HorizontalAlignment="Left" Visibility="Collapsed" Click="MoreOptions_Click" ToolTip="Open full reminder editor with this draft"/>
+              <TextBlock x:Name="FooterHint" Text="Enter to save · Esc" FontSize="10.8" Foreground="{StaticResource SubtleMuted}" VerticalAlignment="Center"/>
+            </DockPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

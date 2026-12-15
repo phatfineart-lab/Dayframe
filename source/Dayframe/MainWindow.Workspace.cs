@@ -21,7 +21,7 @@ public partial class MainWindow
     private void InitializeWorkspace()
     {
         _reminderWorkspace = new ReminderWorkspace(_state, SaveOrThrow);
-        _reminderWorkspace.Changed += TickReminders;
+        _reminderWorkspace.Changed += () => { _todayFingerprint = ""; TickReminders(); };
         IntervalBox.ItemsSource = new[]
         {
             new IntervalChoice(5, "5 seconds"), new IntervalChoice(10, "10 seconds"),
@@ -32,6 +32,7 @@ public partial class MainWindow
         };
         InitializeTaskPlanner();
         InitializeMusic();
+        InitializeTodayAndQuickAdd();
         SyncPreferences();
         GlassSlider.ValueChanged += (_, _) =>
         {
@@ -54,22 +55,28 @@ public partial class MainWindow
             UpdateCalendarGlass();
             RestartTimer();
             if (!IsVisible) { ++_photoVersion; StopPhotoMotion(); }
-            else if (_currentTab == "Image") DisplayCurrent();
+            else
+            {
+                var rolledOver = NormalizeDailyForToday(persistIfChanged: true);
+                if (_currentTab == "Image") DisplayCurrent();
+                else if (_currentTab == "Today") RefreshToday(force: true);
+                else if (_currentTab == "Daily" && rolledOver) RefreshDaily();
+            }
         };
         ReminderHost.Content = _reminderWorkspace;
         _reminderTick.Tick += (_, _) => TickReminders();
         _reminderTick.Start();
         KeepWorkspaceOnScreen();
-        SelectPage(_state.SelectedTab);
+        SelectPage(TodayBuilder.ResolveInitialTab(_state));
         TickReminders();
     }
 
     public void SelectPage(string page)
     {
-        if (page is not ("Image" or "Music" or "Focus" or "Reminder" or "Calendar" or "Daily" or "Tasks" or "Settings" or "Library")) page = "Image";
+        if (page is not ("Today" or "Image" or "Music" or "Focus" or "Reminder" or "Calendar" or "Daily" or "Tasks" or "Settings" or "Library")) page = "Image";
         var image = page == "Image";
         var previous = _currentTab;
-        bool rollover = page == "Daily" && _state.DailyTasks.Any(t => t.ProgressDate.Date != DateTime.Today);
+        bool rollover = page is "Daily" or "Today" && _state.DailyTasks.Any(t => t.ProgressDate.Date != DateTime.Today);
         var checklist = page is "Daily" or "Tasks";
         if (previous != page && previous is "Daily" or "Tasks")
         {
@@ -83,18 +90,26 @@ public partial class MainWindow
         if (page == "Library") GalleryPage.Open(this, _state, _store, CurrentSlide);
         NavigationRail.Background = (System.Windows.Media.Brush)FindResource(image ? "ImageRailGlass" : "WorkspaceRailGlass");
         WorkspaceBackdrop.Visibility = image ? Visibility.Collapsed : Visibility.Visible;
-        IrisWash.Visibility = page is "Focus" or "Reminder" or "Tasks" or "Settings" or "Daily" or "Music" or "Library" ? Visibility.Visible : Visibility.Collapsed;
+        IrisWash.Visibility = page is "Today" or "Focus" or "Reminder" or "Tasks" or "Settings" or "Daily" or "Music" or "Library" ? Visibility.Visible : Visibility.Collapsed;
         UpdateCalendarGlass();
         Root.Visibility = image ? Visibility.Visible : Visibility.Collapsed;
+        TodayPage.Visibility = page == "Today" ? Visibility.Visible : Visibility.Collapsed;
         SidePanel.Visibility = _panelOpen ? Visibility.Visible : Visibility.Collapsed;
         WorkspaceHeader.Visibility = WorkspaceResize.Visibility = image ? Visibility.Collapsed : Visibility.Visible;
         DailyPage.Visibility = checklist ? Visibility.Visible : Visibility.Collapsed;
         SettingsHost.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
         MusicPage.Visibility = page == "Music" ? Visibility.Visible : Visibility.Collapsed;
+        TodayTab.IsChecked = page == "Today";
         MusicTab.IsChecked = page == "Music";
         TasksTab.IsChecked = page == "Tasks";
         DailyTab.IsChecked = page == "Daily";
         SettingsTab.IsChecked = page == "Settings";
+        if (page == "Today")
+        {
+            if (rollover) NormalizeDailyForToday(persistIfChanged: false);
+            RefreshToday(force: true);
+            if (previous != page) TodayScroll.ScrollToTop();
+        }
         if (checklist)
         {
             if (DailyForm.Visibility == Visibility.Visible && !ReferenceEquals(DailyList.ItemsSource, CurrentTasks))
@@ -120,7 +135,7 @@ public partial class MainWindow
         UpdateReminderSignal();
         if (previous != page && MotionEnabled)
         {
-            var content = page == "Image" ? (UIElement)Root : page == "Focus" ? SidePanel : checklist ? DailyPage
+            var content = page == "Image" ? (UIElement)Root : page == "Today" ? TodayPage : page == "Focus" ? SidePanel : checklist ? DailyPage
                 : page == "Library" ? GalleryPage : page == "Settings" ? SettingsHost : page == "Music" ? MusicPage : ReminderHost;
             content.BeginAnimation(OpacityProperty, new DoubleAnimation(0.5, 1, TimeSpan.FromMilliseconds(180)));
         }
@@ -183,6 +198,11 @@ public partial class MainWindow
         var now = DateTime.Now;
         if (_currentTab == "Tasks" && TaskPlanner.IsVisible) TaskPlanner.RefreshClock();
         if (_currentTab == "Daily" && _dailyViewDate != now.Date) { RefreshDaily(); Save(); }
+        if (_currentTab == "Today")
+        {
+            if (_todayViewDate != now.Date) NormalizeDailyForToday(persistIfChanged: true);
+            RefreshToday();
+        }
         if (_tray is { Visible: true })
         {
             var due = ReminderSchedule.TakeNotifications(_state.Reminders, now);

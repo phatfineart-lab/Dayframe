@@ -2,6 +2,10 @@
 
 A small Windows widget for family photos, quotes, focus timers, reminders, tasks and music. Browse the gallery, drag slides into order and frame each photo independently. Everything fits inside one resizable window.
 
+## Development snapshot
+
+Phase 6 adds Today and Global Quick Add. See the [remote handoff](HANDOFF.md) for the [two known Quick Add issues](docs/handoff/01-QA-Phase6.md), [Phase 7 brief](docs/handoff/02-Brief-Phase7.md), [starter prompt](docs/handoff/00-Prompt.md) and [Windows QA runbook](docs/handoff/03-Runbook.md).
+
 ## Build on Windows
 
 Install the .NET 8 SDK with Windows desktop support. From the repository root, run the following commands in PowerShell.
@@ -31,8 +35,10 @@ dotnet run --project source/DayframeSmoke -c Release --no-launch-profile -- --ti
 - Move the pointer away to leave only the photo or quote visible. Hover over the widget to reveal the controls and a subtle border. Photos have a gentle pan and zoom motion.
 - Use the arrows to change slides and the center button to pause or resume. **PIN** toggles always-on-top. Drag the revealed header to move the widget; drag its lower-right corner to resize it. The image filename is never shown on the widget.
 - When PIN is on, Dayframe stays above ordinary windows and restores its Windows topmost state if it is lost. Other apps that are also set to stay on top can still appear above it.
-- Use the left tabs to switch between **Image**, **Music**, **Focus**, **Reminder**, **Calendar**, **Daily**, **Tasks**, and **Settings** inside the widget. All eight tabs share the same saved window size, down to 420 × 440. Timers and music continue running across tabs. The tabs stay reachable in Image mode: moving the pointer to the left edge brings them back immediately, however quickly you move.
-- With the widget active, use **Alt+1** Image, **Alt+2** Focus, **Alt+3** Reminder, **Alt+4** Calendar, **Alt+5** Daily, **Alt+6** Settings, **Alt+7** Tasks, **Alt+8** Music, **F** to toggle Focus, **Esc** to return to Image, or **L** to open the library. When focus is on the image rather than a control, **Left/Right** change slides and **Space** pauses or resumes. Focus outlines and field-level error messages help with keyboard use.
+- **Today** summarizes scheduled tasks, daily progress and upcoming reminders. Check off daily items or open the original record directly.
+- **Quick Add** opens from Today, the tray or **Ctrl+Alt+Space** while Dayframe is running. Enter a Task, Reminder or Daily item. Change or disable the shortcut in Settings → Productivity.
+- Use the left tabs to switch between **Today**, **Image**, **Music**, **Focus**, **Reminder**, **Calendar**, **Daily**, **Tasks**, and **Settings** inside the widget. All nine tabs share the same saved window size, down to 420 × 440. Timers and music continue running across tabs. The tabs stay reachable in Image mode: moving the pointer to the left edge brings them back immediately, however quickly you move.
+- With the widget active, use **Alt+1** Image, **Alt+2** Focus, **Alt+3** Reminder, **Alt+4** Calendar, **Alt+5** Daily, **Alt+6** Settings, **Alt+7** Tasks, **Alt+8** Music, **Alt+9** Today, **F** to toggle Focus, **Esc** to return to Image, or **L** to open the library. When focus is on the image rather than a control, **Left/Right** change slides and **Space** pauses or resumes. Focus outlines and field-level error messages help with keyboard use.
 - **Music** plays your own files. Choose **+ Folder** to add everything in a folder and the folders inside it, **+ Files** for single tracks, or drop music onto the widget from anywhere. Click a track to play it; use previous, play/pause, next, the seek bar and the volume slider. **Shuffle** reorders what comes after the track playing, and **Repeat** cycles off → all → one track. Playback continues on other tabs and while Dayframe is hidden in the notification area, and never starts by itself when Dayframe launches. Music files are played where they already are and are never copied into the library, so a file you move or delete is marked **File not found** and skipped.
 - In **Tasks**, switch to **Calendar** for a four-day grid. A task saved without a date or time waits in the **unscheduled** bar at the bottom: open it and drag a task onto a day to give it a time, or onto the all-day row to make it an all-day task. Click a task there to edit it instead.
 - **Ctrl+scroll** over the four-day grid zooms it, from a compressed day to a stretched hour, holding the time under the pointer still. The level is remembered. How much of the day you can see at once also depends on how tall the widget is.
@@ -77,10 +83,10 @@ Keep Dayframe running (including in the tray) for alerts. Mileage is updated man
 
 Choose the gear in the left rail or press **Alt+6**. The back arrow or **Esc** returns to the six groups.
 
-- **General** controls Windows startup and keeping Dayframe on top.
+- **General** controls Windows startup, the start page (last used by default) and keeping Dayframe on top.
 - **Appearance** sets Calendar transparency (0–85%), animations and five accent colours. Compact is the default. Comfortable adds space to countdown rows, reminders and task lists without resizing the widget. Reminder warnings and task priority colours keep their meanings.
 - **Photos** sets the rotation interval and crop mode and opens the library.
-- **Productivity** controls task priority colours and Pomodoro durations and presets.
+- **Productivity** controls the Global Quick Add shortcut, task priority colours and Pomodoro durations and presets.
 - **Music & Lyrics** provides volume and the API connection editor and test.
 - **Data & Backup** creates and restores a library ZIP. Restore merges items and applies preferences. Keep backups private.
 

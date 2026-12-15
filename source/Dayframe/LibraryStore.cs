@@ -37,6 +37,10 @@ public sealed class AppState
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? PlayingAlbum { get; set; }
     public List<ReminderItem> Reminders { get; set; } = [];
     public string SelectedTab { get; set; } = "Image";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StartPage { get; set; }
+    public bool GlobalQuickAddEnabled { get; set; } = true;
+    public string GlobalQuickAddShortcut { get; set; } = GlobalHotkeyShortcut.DefaultText;
     public int IntervalSeconds { get; set; } = 60;
     public bool AlwaysOnTop { get; set; } = true;
     public bool FillPhotos { get; set; }
@@ -204,6 +208,8 @@ public sealed class LibraryStore
     private static void Normalize(AppState state)
     {
         if (state.AccentIndex is < 0 or > 4) state.AccentIndex = 0;
+        state.StartPage = TodayBuilder.NormalizeStartPage(state.StartPage);
+        state.GlobalQuickAddShortcut = GlobalHotkeyShortcut.Normalize(state.GlobalQuickAddShortcut);
         state.DailyTasks = (state.DailyTasks ?? []).Where(task => task != null && !string.IsNullOrWhiteSpace(task.Title)).ToList();
         foreach (var task in state.DailyTasks) task.Normalize(DateTime.Today);
         state.OneTimeTasks = (state.OneTimeTasks ?? []).Where(task => task != null && !string.IsNullOrWhiteSpace(task.Title)).ToList();

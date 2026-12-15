@@ -85,6 +85,7 @@ internal static class Program
     private static void Run(string[] args, string dataDir)
     {
         RecoveryChecks.Run(dataDir);
+        Phase6Checks.Logic();
         TimerAlarmChecks.Logic();
         TimerPersistenceChecks.Logic();
         MusicChecks.Logic();
@@ -357,9 +358,26 @@ internal static class Program
         return id;
     }
 
+    private static string ResolvePowerShell()
+    {
+        var pathVar = System.Environment.GetEnvironmentVariable("PATH") ?? "";
+        foreach (var dir in pathVar.Split(Path.PathSeparator, System.StringSplitOptions.RemoveEmptyEntries))
+        {
+            var candidate = Path.Combine(dir.Trim(), "pwsh.exe");
+            if (File.Exists(candidate)) return candidate;
+        }
+        return "powershell.exe";
+    }
+
     private static (int ExitCode, string Output) RunImportScript(string script, string image, string pipeName)
     {
-        var start = new ProcessStartInfo("pwsh") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+        var shell = ResolvePowerShell();
+        var start = new ProcessStartInfo(shell) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+        if (shell.EndsWith("powershell.exe", System.StringComparison.OrdinalIgnoreCase))
+        {
+            start.ArgumentList.Add("-ExecutionPolicy");
+            start.ArgumentList.Add("Bypass");
+        }
         foreach (var argument in new[] { "-NoProfile", "-File", script, "-Path", image, "-PipeName", pipeName, "-NoStart" }) start.ArgumentList.Add(argument);
         using var process = Process.Start(start) ?? throw new System.Exception("Could not start import command.");
         var output = process.StandardOutput.ReadToEnd();

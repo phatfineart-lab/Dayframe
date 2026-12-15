@@ -406,8 +406,10 @@ public partial class MainWindow : Window
             _tray = new Forms.NotifyIcon { Icon = _trayIcon, Text = "Dayframe", ContextMenuStrip = _trayMenu, Visible = true };
             _tray.DoubleClick += (_, _) => Dispatcher.BeginInvoke(ShowWidget);
             _tray.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(() => { ShowWidget(); SelectPage(_lastBalloonWasReminder ? "Reminder" : "Focus"); });
-            _trayMenu.Items.Insert(4, new Forms.ToolStripMenuItem("Reminders", null, (_, _) => Dispatcher.BeginInvoke(() => { ShowWidget(); SelectPage("Reminder"); })));
-            _trayMenu.Items.Insert(5, new Forms.ToolStripMenuItem("Calendar", null, (_, _) => Dispatcher.BeginInvoke(() => { ShowWidget(); SelectPage("Calendar"); })));
+            _trayMenu.Items.Insert(1, new Forms.ToolStripMenuItem("Quick Add", null, (_, _) => Dispatcher.BeginInvoke(() => OpenQuickAdd(fromHotkey: false))));
+            _trayMenu.Items.Insert(2, new Forms.ToolStripMenuItem("Today", null, (_, _) => Dispatcher.BeginInvoke(() => { ShowWidget(); SelectPage("Today"); })));
+            _trayMenu.Items.Insert(6, new Forms.ToolStripMenuItem("Reminders", null, (_, _) => Dispatcher.BeginInvoke(() => { ShowWidget(); SelectPage("Reminder"); })));
+            _trayMenu.Items.Insert(7, new Forms.ToolStripMenuItem("Calendar", null, (_, _) => Dispatcher.BeginInvoke(() => { ShowWidget(); SelectPage("Calendar"); })));
         }
         catch (Exception ex)
         {
@@ -940,6 +942,9 @@ public partial class MainWindow : Window
         _state.IntervalSeconds = restored.IntervalSeconds;
         _state.AlwaysOnTop = restored.AlwaysOnTop;
         _state.FillPhotos = restored.FillPhotos;
+        _state.StartPage = TodayBuilder.NormalizeStartPage(restored.StartPage);
+        _state.GlobalQuickAddEnabled = restored.GlobalQuickAddEnabled;
+        _state.GlobalQuickAddShortcut = GlobalHotkeyShortcut.Normalize(restored.GlobalQuickAddShortcut);
         _state.CalendarTransparency = restored.CalendarTransparency;
         _state.AccentIndex = restored.AccentIndex;
         _state.Comfortable = restored.Comfortable;
@@ -968,6 +973,9 @@ public partial class MainWindow : Window
             _state.OneTimeTasks.Add(task);
         if (_currentTab is "Daily" or "Tasks") RefreshDaily();
         SyncPreferences();
+        SyncGlobalHotkey();
+        _todayFingerprint = "";
+        if (_currentTab == "Today") RefreshToday(force: true);
         UpdateCalendarGlass();
         _state.FocusMinutes = restored.FocusMinutes;
         _state.ShortRestMinutes = restored.ShortRestMinutes;
@@ -1023,10 +1031,24 @@ public partial class MainWindow : Window
         Width = Math.Clamp(Width + e.HorizontalChange, MinWidth, MaxWidth);
         Height = Math.Clamp(Height + e.VerticalChange, MinHeight, MaxHeight);
     }
+    internal static string? ResolveAltTab(Key key) => key switch
+    {
+        Key.D1 => "Image",
+        Key.D2 => "Focus",
+        Key.D3 => "Reminder",
+        Key.D4 => "Calendar",
+        Key.D5 => "Daily",
+        Key.D6 => "Settings",
+        Key.D7 => "Tasks",
+        Key.D8 => "Music",
+        Key.D9 => "Today",
+        _ => null
+    };
+
     private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
-        if (e.Key == Key.System && Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey >= Key.D1 && e.SystemKey <= Key.D8)
-        { SelectPage(new[] { "Image", "Focus", "Reminder", "Calendar", "Daily", "Settings", "Tasks", "Music" }[e.SystemKey - Key.D1]); e.Handled = true; return; }
+        if (e.Key == Key.System && Keyboard.Modifiers == ModifierKeys.Alt && ResolveAltTab(e.SystemKey) is { } altPage)
+        { SelectPage(altPage); e.Handled = true; return; }
         if (_currentTab == "Library")
         {
             if (e.Key == Key.Escape) { GalleryPage.GoBack(); e.Handled = true; }
@@ -1105,6 +1127,7 @@ public partial class MainWindow : Window
             { e.Cancel = true; return; }
         }
         _timerAlarm.Dispose();
+        DisposeTodayAndQuickAdd();
         _photoVersion++;
         _photoResize.Stop();
         _reminderTick.Stop();
@@ -1124,12 +1147,15 @@ public partial class MainWindow : Window
         _trayIcon?.Dispose();
     }
 
-    private bool Save()
+    private bool Save() => SaveCore(showDialog: true);
+    private bool SaveQuiet() => SaveCore(showDialog: false);
+
+    private bool SaveCore(bool showDialog)
     {
         try { SaveOrThrow(); return true; }
         catch (Exception ex)
         {
-            if (!_shownSaveError)
+            if (showDialog && !_shownSaveError)
             {
                 _shownSaveError = true;
                 // Let the calling editor roll back first, before opening a nested message loop.

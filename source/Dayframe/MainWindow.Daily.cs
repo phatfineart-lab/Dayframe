@@ -76,6 +76,7 @@ public partial class MainWindow
             ApplyAppearance();
             GlassSlider.Value = Math.Clamp(_state.CalendarTransparency, 0, 85);
             PriorityColourBox.IsChecked = _state.TaskColorByPriority;
+            SyncTodayAndQuickAddPreferences();
         }
         finally { _syncingPreferences = false; }
     }
@@ -101,6 +102,7 @@ public partial class MainWindow
         if (_syncingPreferences) return;
         _state.TaskColorByPriority = PriorityColourBox.IsChecked == true;
         TaskPlanner.ColourByPriority = _state.TaskColorByPriority;
+        _todayFingerprint = "";
         Save();
     }
 
@@ -129,6 +131,7 @@ public partial class MainWindow
         DailySummary.Text = tasks.Count == 0
             ? (IsOneTimeList ? "Add a one-time task." : "Add your first daily task.")
             : (IsOneTimeList ? count : $"{_dailyViewDate:ddd, MMM d}  ·  {count}");
+        _todayFingerprint = "";
     }
 
     private void DailyInput_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)

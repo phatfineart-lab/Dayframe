@@ -122,7 +122,7 @@ internal static partial class VisualReview
                         y + tab.ActualHeight > rail.ActualHeight) throw new Exception("Rail tab is clipped or overlaps its neighbor.");
                     previousBottom = y + tab.ActualHeight;
                 }
-                if (tabs.Count != 8) throw new Exception("Missing tab at minimum height.");
+                if (tabs.Count != 9) throw new Exception("Missing tab at minimum height.");
                 void EditSecond()
                 {
                     window.UpdateLayout();
@@ -284,6 +284,7 @@ internal static partial class VisualReview
                 kindBox.IsDropDownOpen = false;
                 var form = Descendants<ScrollViewer>(editor).First(); form.ScrollToEnd(); await Shot(editor, output, "11-editor-details"); editor.Close();
                 await CheckGallery(window, live, store, output, background);
+                await Phase6Checks.Ui(window, store, output);
                 var quote = new QuoteEditorWindow("Make room for what matters.", "A thought for today") { Owner = window, ShowActivated = false };
                 quote.Show(); await Shot(quote, output, "13-quote-editor"); quote.Close();
             }

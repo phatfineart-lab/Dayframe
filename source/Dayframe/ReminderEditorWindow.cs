@@ -25,11 +25,11 @@ public sealed class ReminderEditorWindow : Window
     private readonly StackPanel _moneyGroup = new(), _subscriptionGroup = new(), _oilGroup = new();
     private readonly TextBlock _error = new(), _dueLabel = new(), _trackingLabel = new();
     public ReminderItem Result { get; private set; }
-    public ReminderEditorWindow(ReminderItem? item, ReminderKind kind, DateTime selectedDate, bool service = false)
+    public ReminderEditorWindow(ReminderItem? item, ReminderKind kind, DateTime selectedDate, bool service = false, ReminderItem? draft = null)
     {
         _original = item;
         _service = service;
-        Result = item?.Copy() ?? new ReminderItem { Kind = kind, ScheduleStart = selectedDate.Date.AddHours(9) };
+        Result = item?.Copy() ?? draft?.Copy() ?? new ReminderItem { Kind = kind, ScheduleStart = selectedDate.Date.AddHours(9) };
         Title = service ? "Log oil change" : item == null ? "Add reminder" : "Edit reminder";
         Width = 500; Height = 780; MinWidth = 420; MinHeight = 420;
         MaxHeight = Math.Max(420, SystemParameters.WorkArea.Height - 40);
@@ -88,7 +88,7 @@ public sealed class ReminderEditorWindow : Window
         _blink.Content = "Red reminder light in Dayframe"; _blink.IsChecked = Result.Blink; _blink.Margin = new Thickness(0, 0, 0, 10); _form.Children.Add(_blink);
         Hint(_form, "Keep Dayframe open or in the tray to receive alerts. Windows may silence notifications; the in-app indicator remains available.");
         _kind.SelectionChanged += (_, _) => { if (_original == null) ApplyReminderTemplate(); UpdateFields(); };
-        if (item == null) ApplyReminderTemplate();
+        if (item == null && draft == null) ApplyReminderTemplate();
         if (service)
         {
             _tracking.SelectedDate = DateTime.Today;
@@ -127,16 +127,23 @@ public sealed class ReminderEditorWindow : Window
     }
     private void Section(StackPanel parent, string title) => parent.Children.Add(new TextBlock { Text = title, FontSize = 10, Foreground = Resource("Gold"), FontWeight = FontWeights.Bold, Margin = new Thickness(0, 18, 0, 3) });
     private void Hint(StackPanel parent, string text) => parent.Children.Add(new TextBlock { Text = text, Foreground = Resource("Muted"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 7, 6, 0) });
-    private void ApplyReminderTemplate()
-    {
-        _repeat.SelectedValue = SelectedKind switch
+    public static (RepeatUnit Repeat, int Every, int LeadDays) DefaultTemplateFor(ReminderKind kind) =>
+        (kind switch
         {
             ReminderKind.Subscription or ReminderKind.CreditCard or ReminderKind.Invoice or ReminderKind.Bill => RepeatUnit.Monthly,
             ReminderKind.Birthday or ReminderKind.Anniversary => RepeatUnit.Yearly,
-            ReminderKind.OilChange => RepeatUnit.Monthly, _ => RepeatUnit.None
-        };
-        _every.Text = SelectedKind == ReminderKind.OilChange ? "6" : "1";
-        _lead.Text = SelectedKind is ReminderKind.Birthday or ReminderKind.Anniversary ? "7" : "3";
+            ReminderKind.OilChange => RepeatUnit.Monthly,
+            _ => RepeatUnit.None
+        },
+        kind == ReminderKind.OilChange ? 6 : 1,
+        kind is ReminderKind.Birthday or ReminderKind.Anniversary ? 7 : 3);
+
+    private void ApplyReminderTemplate()
+    {
+        var (repeat, every, lead) = DefaultTemplateFor(SelectedKind);
+        _repeat.SelectedValue = repeat;
+        _every.Text = every.ToString(CultureInfo.InvariantCulture);
+        _lead.Text = lead.ToString(CultureInfo.InvariantCulture);
     }
     private void UpdateFields()
     {

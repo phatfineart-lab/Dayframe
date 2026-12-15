@@ -18,7 +18,7 @@ internal static class CompactLayoutChecks
             foreach (var size in new[] { (Width: 420.0, Height: 440.0), (Width: 500.0, Height: 570.0), (Width: 680.0, Height: 760.0) })
             {
                 window.SelectPage("Image"); window.Width = size.Width; window.Height = size.Height;
-                foreach (var page in new[] { "Music", "Focus", "Reminder", "Calendar", "Daily", "Tasks", "Settings" })
+                foreach (var page in new[] { "Today", "Music", "Focus", "Reminder", "Calendar", "Daily", "Tasks", "Settings" })
                 {
                     window.SelectPage(page);
                     if (size.Width == 420)
@@ -48,7 +48,7 @@ internal static class CompactLayoutChecks
             window.SelectPage("Image"); window.Width = imageWidth; window.Height = imageHeight;
             window.SelectPage(initialTab);
         }
-        Console.WriteLine("Compact layout: identical geometry on all eight tabs, shared resizing and saved size passed at three image sizes.");
+        Console.WriteLine("Compact layout: identical geometry on all nine tabs, shared resizing and saved size passed at three image sizes.");
     }
 
     private static void Check(bool condition, string message)

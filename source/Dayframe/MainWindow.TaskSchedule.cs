@@ -64,6 +64,8 @@ public partial class MainWindow
         Save();
     }
 
+    internal static TaskTimeRange DefaultTaskRange(DateTime day) => DefaultRange(day);
+
     private static TaskTimeRange DefaultRange(DateTime day)
     {
         var now = DateTime.Now;
@@ -118,6 +120,8 @@ public partial class MainWindow
         }
         _previousStartDate = date;
     }
+
+    internal static bool TryParseClockTime(string text, out TimeOnly result) => ParseTime(text, out result);
 
     private static bool ParseTime(string text, out TimeOnly result) =>
         TimeOnly.TryParseExact(text.Trim(), ["H:mm", "HH:mm", "h:mm tt", "hh:mm tt"], CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out result);

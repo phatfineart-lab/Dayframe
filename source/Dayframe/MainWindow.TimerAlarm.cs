@@ -21,6 +21,7 @@ public partial class MainWindow
         TimerChoices.Visibility = _timerAlarm.IsRinging ? Visibility.Collapsed : Visibility.Visible;
         FocusPreferences.Visibility = TimerChoices.Visibility;
         SidePanel.Margin = new Thickness(0, 54, 0, _timerAlarm.IsRinging ? 82 : 0);
+        TodayPage.Margin = new Thickness(14, 54, 14, _timerAlarm.IsRinging ? 82 : 12);
         if (_timerAlarm.IsRinging)
             TimerAlarmDetail.Text = _timerAlarm.AudioFailed ? "Sound unavailable. Dismiss this alarm."
                 : $"Ringing · auto-stop in {CountdownClock.Format(_timerAlarm.Remaining)}";

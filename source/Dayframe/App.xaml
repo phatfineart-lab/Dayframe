@@ -284,7 +284,7 @@
                       VerticalAlignment="Center">
                 <Path x:Name="CheckMark"
                       Data="M 3.2,8.5 L 6.8,12 L 13.5,4.5"
-                      Stroke="#252956"
+                      Stroke="#FFFFFF"
                       StrokeThickness="2"
                       StrokeStartLineCap="Round"
                       StrokeEndLineCap="Round"
@@ -515,13 +515,44 @@
       </Setter>
     </Style>
 
-    <Style x:Key="RailIcon" TargetType="Path"><Setter Property="Width" Value="21"/><Setter Property="Height" Value="21"/><Setter Property="Stretch" Value="Uniform"/><Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/><Setter Property="StrokeThickness" Value="1.6"/><Setter Property="StrokeLineJoin" Value="Round"/><Setter Property="HorizontalAlignment" Value="Center"/></Style>
-    <Style x:Key="RailLabel" TargetType="TextBlock"><Setter Property="FontSize" Value="11.5"/><Setter Property="Margin" Value="0,2,0,0"/><Setter Property="HorizontalAlignment" Value="Center"/></Style>
-    <Style x:Key="RailTab" TargetType="RadioButton"><Setter Property="Foreground" Value="{StaticResource Cream}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Height" Value="50"/><Setter Property="Width" Value="50"/><Setter Property="Margin" Value="0,0,0,2"/><Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusRing}"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton"><Border x:Name="Shell" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="14" Padding="0,2"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers>
+    <DropShadowEffect x:Key="RailGlowEffect" BlurRadius="14" ShadowDepth="0" Color="#D59BFF" Opacity="0.78"/>
+    <Style x:Key="RailIcon" TargetType="Path"><Setter Property="Width" Value="18"/><Setter Property="Height" Value="18"/><Setter Property="Stretch" Value="Uniform"/><Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/><Setter Property="StrokeThickness" Value="1.55"/><Setter Property="StrokeLineJoin" Value="Round"/><Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/><Setter Property="HorizontalAlignment" Value="Center"/></Style>
+    <Style x:Key="RailLabel" TargetType="TextBlock"><Setter Property="FontSize" Value="9.8"/><Setter Property="Margin" Value="0,1,0,0"/><Setter Property="HorizontalAlignment" Value="Center"/></Style>
+    <Style x:Key="RailTab" TargetType="RadioButton"><Setter Property="Foreground" Value="{StaticResource Cream}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Height" Value="46"/><Setter Property="Width" Value="46"/><Setter Property="Margin" Value="0,0,0,1"/><Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusRing}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton"><Border x:Name="Shell" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="12" Padding="0,2"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shell" Property="Background" Value="#40FFFFFF"/></Trigger>
-        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Shell" Property="Background" Value="{DynamicResource IrisSelection}"/><Setter TargetName="Shell" Property="BorderBrush" Value="{StaticResource GlassEdge}"/><Setter Property="Foreground" Value="{StaticResource Cream}"/><Setter TargetName="Shell" Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="17" ShadowDepth="0" Color="#D59BFF" Opacity="0.8"/></Setter.Value></Setter></Trigger>
+        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Shell" Property="Background" Value="{DynamicResource IrisSelection}"/><Setter TargetName="Shell" Property="BorderBrush" Value="{StaticResource GlassEdge}"/><Setter Property="Foreground" Value="{StaticResource Cream}"/><Setter TargetName="Shell" Property="Effect" Value="{DynamicResource RailGlowEffect}"/></Trigger>
       </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="TodayLinkButton" TargetType="Button">
+      <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="4,1"/>
+      <Setter Property="Foreground" Value="{StaticResource Gold}"/><Setter Property="FontSize" Value="10.5"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusRing}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Background" Value="#55FFFFFF"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bg" Property="Background" Value="{DynamicResource IrisSelection}"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="TodayRowButton" TargetType="Button">
+      <Setter Property="Background" Value="#82FFFFFF"/><Setter Property="BorderBrush" Value="#B8FFFFFF"/><Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Foreground" Value="{StaticResource Cream}"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Padding" Value="0"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocusRing}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border x:Name="Shell" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}" ClipToBounds="True">
+          <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Shell" Property="Background" Value="#C8FFFFFF"/><Setter TargetName="Shell" Property="BorderBrush" Value="White"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="Shell" Property="Background" Value="{DynamicResource IrisSelection}"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="ReminderCombo" TargetType="ComboBox">
       <Setter Property="Foreground" Value="{StaticResource Cream}"/><Setter Property="Background" Value="{StaticResource DeepSurface}"/>
       <Setter Property="BorderBrush" Value="{StaticResource Hairline}"/><Setter Property="BorderThickness" Value="1"/>

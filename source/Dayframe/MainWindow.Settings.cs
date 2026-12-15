@@ -45,6 +45,13 @@ public partial class MainWindow
     private void UpdateSettingsStatus()
     {
         if (SettingsSave == null) return;
+        if (ProductivityGroup?.Visibility == Visibility.Visible && !string.IsNullOrEmpty(_hotkeyError))
+        {
+            SettingsSave.Text = "Not updated";
+            SettingsSave.ToolTip = _hotkeyError;
+            SettingsSave.Foreground = (Brush)FindResource("ErrorText");
+            return;
+        }
         SettingsSave.Text = SaveStatus.StartsWith("✓ Saved") ? "✓ Saved"
             : SaveStatus.StartsWith("Save failed") ? "Save failed"
             : SaveStatus.StartsWith("Saving") ? SaveStatus : "";
@@ -83,6 +90,14 @@ public partial class MainWindow
             }
             if (_activeAccent == 0) Resources.Remove("SelectedGlass");
             else Resources["SelectedGlass"] = Resources["IrisSelection"];
+            var glowHex = new[] { "#D59BFF", "#72B2FF", "#4DD8C8", "#FF99C3", "#FFBC87" }[_activeAccent];
+            var glow = new System.Windows.Media.Effects.DropShadowEffect
+            {
+                BlurRadius = 14, ShadowDepth = 0, Opacity = 0.78,
+                Color = (Color)System.Windows.Media.ColorConverter.ConvertFromString(glowHex)
+            };
+            glow.Freeze();
+            Resources["RailGlowEffect"] = glow;
             SelectDuration(TimerMinutesBox.Text);
         }
         Resources["ListInset"] = new Thickness(6, _state.Comfortable ? 6 : 2, 6, _state.Comfortable ? 6 : 2);
@@ -93,6 +108,8 @@ public partial class MainWindow
             _signalCount = -1;
             UpdateReminderSignal();
         }
+        _todayFingerprint = "";
+        if (_currentTab == "Today") RefreshToday(force: true);
     }
 
     private void CreateBackup_Click(object sender, RoutedEventArgs e) => LibraryView.Backup(this, this, BackupResult);
