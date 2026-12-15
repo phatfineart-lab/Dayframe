@@ -1,5 +1,13 @@
 # Dayframe · Remote developer handoff
 
+## Phase 8 · Habit Tracker
+
+**2026-12-15 17:41 +07:00** · The owner approved the [Habit Tracker brief and concept](docs/handoff/08-Brief-Phase8.md). This update contains documentation and design references only.
+
+Start with the [Hoplite instructions](docs/handoff/09-Prompt-Hoplite.md) and the [Windows runbook](docs/handoff/03-Runbook.md). Create a feature branch from the latest main. Keep the nine tabs and the 420 × 440 DIP window. Preserve Daily progress before the date changes.
+
+Open the [offline prototype](docs/handoff/concepts/phase8/Habit-Tracker.html) from the checkout. Use the [main flow](docs/handoff/concepts/phase8/overview.png) and [additional states](docs/handoff/concepts/phase8/progress.png) for visual comparison. Report test results and any pending Windows checks before review. Leave merging and deployment to the owner.
+
 ## Phase 7 · Windows verification
 
 **2026-12-15 15:32 +07:00** · The Hoplite branch added Smart Reminders and the Subscription Dashboard. The [approved design](docs/handoff/04-Proposal-Phase7.md), [original QA](docs/handoff/05-QA-Phase7.md), [first fix brief](docs/handoff/06-Prompt-Phase7.md) and [Hoplite report](docs/handoff/07-Fixes-Phase7.md) document the review history.
