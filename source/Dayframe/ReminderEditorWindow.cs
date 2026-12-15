@@ -24,11 +24,25 @@ public sealed class ReminderEditorWindow : Window
     private readonly CheckBox _relativeCancel = new() { Content = "Move cancellation deadline with each renewal" };
     private readonly StackPanel _moneyGroup = new(), _subscriptionGroup = new(), _oilGroup = new();
     private readonly TextBlock _error = new(), _dueLabel = new(), _trackingLabel = new();
+    // Alerts: Classic keeps the Phase 6 lead window; smart alerts use separate day moments.
+    private readonly IReadOnlyList<AlertPreset>? _presets;
+    private readonly Func<AlertPreset, bool>? _savePreset;
+    private bool _smart;
+    private List<int> _days = [];
+    private readonly StackPanel _alertsBody = new() { Visibility = Visibility.Collapsed }, _classicPanel = new(), _smartPanel = new(), _preview = new();
+    private readonly WrapPanel _chips = new() { Margin = new Thickness(0, 2, 0, 2) };
+    private readonly TextBox _addDay = new(), _alertTime = new();
+    private readonly CheckBox _onDue = new() { Content = "On the due date, at the deadline time" }, _repeatOverdue = new() { Content = "Remind once a day while overdue" };
+    private readonly TextBlock _alertsSummary = new(), _alertsChevron = new(), _presetFeedback = new();
+    private readonly Button _presetLink = new(), _useSmart = new();
     public ReminderItem Result { get; private set; }
-    public ReminderEditorWindow(ReminderItem? item, ReminderKind kind, DateTime selectedDate, bool service = false, ReminderItem? draft = null)
+    public ReminderEditorWindow(ReminderItem? item, ReminderKind kind, DateTime selectedDate, bool service = false, ReminderItem? draft = null,
+        IReadOnlyList<AlertPreset>? presets = null, Func<AlertPreset, bool>? savePreset = null)
     {
         _original = item;
         _service = service;
+        _presets = presets;
+        _savePreset = savePreset;
         Result = item?.Copy() ?? draft?.Copy() ?? new ReminderItem { Kind = kind, ScheduleStart = selectedDate.Date.AddHours(9) };
         Title = service ? "Log oil change" : item == null ? "Add reminder" : "Edit reminder";
         Width = 500; Height = 780; MinWidth = 420; MinHeight = 420;
@@ -60,15 +74,17 @@ public sealed class ReminderEditorWindow : Window
         SetupCombo(_kind, kinds); _kind.SelectedValue = Result.Kind; _kind.IsEnabled = !service;
         Field(_form, "Type", _kind);
         Field(_form, "Name", _title); _title.MaxLength = 100; _title.Text = Result.Title;
-        _dueLabel.Text = "Due date"; Field(_form, _dueLabel, _due); _due.SelectedDate = Result.DueAt.Date;
-        Field(_form, "Time (24-hour, HH:mm)", _time); _time.Text = Result.DueAt.ToString("HH:mm"); _time.MaxLength = 5;
+        _dueLabel.Text = "Due date"; _due.SelectedDate = Result.DueAt.Date;
+        _time.Text = Result.DueAt.ToString("HH:mm", CultureInfo.InvariantCulture); _time.MaxLength = 5;
+        Pair(_form, (_dueLabel, _due), (new TextBlock { Text = "Time (24-hour)" }, _time), 128);
         SetupCombo(_repeat, Enum.GetValues<RepeatUnit>().Select(u => new Choice<RepeatUnit>(u, u == RepeatUnit.None ? "One time" : u.ToString())).ToList());
-        _repeat.SelectedValue = Result.Repeat; Field(_form, "Repeat", _repeat);
-        Field(_form, "Repeat every (e.g. 3 months)", _every); _every.Text = Result.RepeatEvery.ToString(); _every.MaxLength = 3;
-        _repeat.SelectionChanged += (_, _) => _every.IsEnabled = SelectedRepeat != RepeatUnit.None;
+        _repeat.SelectedValue = Result.Repeat;
+        _every.Text = Result.RepeatEvery.ToString(); _every.MaxLength = 3;
+        Pair(_form, (new TextBlock { Text = "Repeat" }, _repeat), (new TextBlock { Text = "Every" }, _every), 128);
+        _repeat.SelectionChanged += (_, _) => { _every.IsEnabled = SelectedRepeat != RepeatUnit.None; UpdateAlerts(); };
         _every.IsEnabled = SelectedRepeat != RepeatUnit.None;
-        Field(_form, "Remind me this many days before", _lead); _lead.Text = Result.LeadDays.ToString(); _lead.MaxLength = 3;
-        Hint(_form, "The alert time is the same as the due time. Unfinished entries stay overdue; Done advances one scheduled period.");
+        _lead.Text = Result.LeadDays.ToString(); _lead.MaxLength = 3;
+        Hint(_form, "Unfinished entries stay overdue; Done advances one scheduled period.");
         Section(_moneyGroup, "AMOUNT"); Field(_moneyGroup, "Amount (optional)", _amount); _amount.Text = Result.Amount?.ToString("0.##", CultureInfo.CurrentCulture) ?? "";
         Field(_moneyGroup, "Currency code", _currency); _currency.Text = Result.Currency; _currency.MaxLength = 3; _form.Children.Add(_moneyGroup);
         Section(_subscriptionGroup, "SUBSCRIPTION");
@@ -84,10 +100,8 @@ public sealed class ReminderEditorWindow : Window
         Field(_oilGroup, "Distance between changes (km, optional)", _intervalKm); _intervalKm.Text = Result.ServiceIntervalKm?.ToString() ?? "";
         Hint(_oilGroup, "Update the odometer here as you drive. Dayframe reminds you when the date OR mileage is reached."); _form.Children.Add(_oilGroup);
         Section(_form, "ALERTS");
-        _notify.Content = "Windows notification"; _notify.IsChecked = Result.Notify; _notify.Margin = new Thickness(0, 6, 0, 8); _form.Children.Add(_notify);
-        _blink.Content = "Red reminder light in Dayframe"; _blink.IsChecked = Result.Blink; _blink.Margin = new Thickness(0, 0, 0, 10); _form.Children.Add(_blink);
-        Hint(_form, "Keep Dayframe open or in the tray to receive alerts. Windows may silence notifications; the in-app indicator remains available.");
-        _kind.SelectionChanged += (_, _) => { if (_original == null) ApplyReminderTemplate(); UpdateFields(); };
+        BuildAlerts();
+        _kind.SelectionChanged += (_, _) => { if (_original == null) ApplyReminderTemplate(); UpdateFields(); UpdateAlerts(); };
         if (item == null && draft == null) ApplyReminderTemplate();
         if (service)
         {
@@ -96,7 +110,219 @@ public sealed class ReminderEditorWindow : Window
             if (Result.ServiceIntervalKm is { } distance && Result.CurrentKm is { } km) _nextKm.Text = ((long)km + distance).ToString();
         }
         UpdateFields();
+        UpdateAlerts();
+        foreach (var box in new[] { _time, _every, _alertTime }) box.TextChanged += (_, _) => UpdateAlerts();
+        foreach (var picker in new[] { _due, _cancel }) picker.SelectedDateChanged += (_, _) => UpdateAlerts();
+        foreach (var check in new[] { _onDue, _repeatOverdue, _notify, _blink, _relativeCancel }) check.Click += (_, _) => UpdateAlerts();
         Loaded += (_, _) => { if (item != null) _notes.Focus(); else _title.Focus(); };
+    }
+
+    private void BuildAlerts()
+    {
+        _smart = AlertPlan.IsSmart(Result);
+        _days = AlertPlan.CleanDays(Result.AlertDays ?? [.. AlertPlan.DefaultDays]);
+        var toggle = new Button { Style = (Style)FindResource("FlatButton"), MinHeight = 42, HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(0, 6, 6, 4) };
+        var head = new DockPanel { LastChildFill = true };
+        _alertsChevron.Text = "▾"; _alertsChevron.Foreground = Resource("Gold"); DockPanel.SetDock(_alertsChevron, Dock.Right);
+        head.Children.Add(_alertsChevron);
+        _alertsSummary.FontSize = 13; _alertsSummary.TextTrimming = TextTrimming.CharacterEllipsis; _alertsSummary.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+        head.Children.Add(_alertsSummary);
+        toggle.Content = head;
+        toggle.Click += (_, _) => SetAlertsOpen(_alertsBody.Visibility != Visibility.Visible);
+        AutomationProperties.SetName(toggle, "Alerts");
+        _form.Children.Add(toggle);
+
+        Hint(_classicPanel, "Classic alerts: once a day from this many days before, at the due time.");
+        Field(_classicPanel, "Remind me this many days before", _lead);
+        _useSmart.Style = (Style)FindResource("TodayLinkButton"); _useSmart.HorizontalAlignment = System.Windows.HorizontalAlignment.Left; _useSmart.Margin = new Thickness(0, 8, 0, 0); _useSmart.FontSize = 12;
+        _useSmart.Click += (_, _) => { _smart = true; Apply(AlertPlan.PresetFor(_presets, SelectedKind)); UpdateAlerts(); };
+        _classicPanel.Children.Add(_useSmart);
+        _alertsBody.Children.Add(_classicPanel);
+
+        _smartPanel.Children.Add(Label("Before the deadline"));
+        _smartPanel.Children.Add(_chips);
+        var addRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 2) };
+        _addDay.Style = (Style)FindResource("InputBox"); _addDay.Width = 64; _addDay.MinHeight = 32; _addDay.MaxLength = 3;
+        AutomationProperties.SetName(_addDay, "Days before the deadline");
+        var add = new Button { Content = "+ Add day", Style = (Style)FindResource("FlatButton"), MinHeight = 32, Padding = new Thickness(12, 0, 12, 0), Margin = new Thickness(6, 0, 0, 0) };
+        add.Click += (_, _) => AddDay();
+        _addDay.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) { AddDay(); e.Handled = true; } };
+        addRow.Children.Add(_addDay); addRow.Children.Add(add);
+        addRow.Children.Add(new TextBlock { Text = "1–365 days", Foreground = Resource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
+        _smartPanel.Children.Add(addRow);
+        _onDue.Margin = new Thickness(0, 8, 0, 4); _onDue.IsChecked = Result.AlertOnDue; _smartPanel.Children.Add(_onDue);
+        var timeRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 4) };
+        timeRow.Children.Add(new TextBlock { Text = "Advance alerts at", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+        _alertTime.Style = (Style)FindResource("InputBox"); _alertTime.Width = 78; _alertTime.MinHeight = 32; _alertTime.MaxLength = 5;
+        _alertTime.Text = AlertPlan.AlertTimeOf(Result).ToString("HH:mm", CultureInfo.InvariantCulture);
+        AutomationProperties.SetName(_alertTime, "Advance alert time");
+        timeRow.Children.Add(_alertTime);
+        timeRow.Children.Add(new TextBlock { Text = "Windows time", Foreground = Resource("Muted"), FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
+        _smartPanel.Children.Add(timeRow);
+        _repeatOverdue.Margin = new Thickness(0, 4, 0, 4); _repeatOverdue.IsChecked = Result.RepeatOverdue; _smartPanel.Children.Add(_repeatOverdue);
+        _alertsBody.Children.Add(_smartPanel);
+
+        _notify.Content = "Windows notification"; _notify.IsChecked = Result.Notify; _notify.Margin = new Thickness(0, 8, 0, 6); _alertsBody.Children.Add(_notify);
+        _blink.Content = "Red reminder light in Dayframe"; _blink.IsChecked = Result.Blink; _blink.Margin = new Thickness(0, 0, 0, 6); _alertsBody.Children.Add(_blink);
+        _preview.Margin = new Thickness(0, 6, 6, 0);
+        _alertsBody.Children.Add(new Border { Child = _preview, Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(0x9E, 0xFF, 0xFF, 0xFF)), BorderBrush = System.Windows.Media.Brushes.White, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(11, 8, 11, 8), Margin = new Thickness(0, 6, 6, 0) });
+        var presetRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
+        _presetLink.Style = (Style)FindResource("TodayLinkButton"); _presetLink.FontSize = 12;
+        _presetLink.Click += (_, _) => SavePreset();
+        presetRow.Children.Add(_presetLink);
+        _presetFeedback.Foreground = Resource("Muted"); _presetFeedback.FontSize = 11.5; _presetFeedback.VerticalAlignment = VerticalAlignment.Center; _presetFeedback.Margin = new Thickness(8, 0, 0, 0);
+        _presetFeedback.Text = "New reminders only";
+        presetRow.Children.Add(_presetFeedback);
+        _smartPanel.Children.Add(presetRow);
+        _form.Children.Add(_alertsBody);
+        Hint(_form, "Keep Dayframe open or in the tray to receive alerts. Windows may silence notifications; the in-app indicator remains available.");
+    }
+
+    private TextBlock Label(string text) => new() { Text = text, Foreground = Resource("SoftCream"), FontSize = 12.5, Margin = new Thickness(0, 9, 0, 5) };
+
+    internal void SetAlertsOpen(bool open)
+    {
+        _alertsBody.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        _alertsChevron.Text = open ? "▴" : "▾";
+    }
+
+    private void Apply(AlertPreset preset)
+    {
+        _days = AlertPlan.CleanDays(preset.Days);
+        _onDue.IsChecked = preset.OnDue;
+        _alertTime.Text = preset.Time;
+        _repeatOverdue.IsChecked = preset.RepeatOverdue;
+    }
+
+    private static ReminderItem PresetItem(AlertPreset preset)
+    {
+        var item = new ReminderItem();
+        AlertPlan.Apply(item, preset);
+        return item;
+    }
+
+    private void AddDay()
+    {
+        if (!int.TryParse(_addDay.Text.Trim(), out var days) || days is < 1 or > 365) { Error("Enter a number of days from 1 to 365.", _addDay); return; }
+        if (_days.Contains(days)) { Error($"{days} days before is already set.", _addDay); return; }
+        _error.Text = "";
+        _days = AlertPlan.CleanDays(_days.Append(days));
+        _addDay.Clear();
+        UpdateAlerts();
+    }
+
+    private void SavePreset()
+    {
+        if (_savePreset == null) return;
+        if (!AlertPlan.TryParseTime(_alertTime.Text, out var time)) { Error("Enter an alert time such as 09:00.", _alertTime); return; }
+        var ok = _savePreset(new AlertPreset { Kind = SelectedKind, Days = [.. _days], OnDue = _onDue.IsChecked == true, Time = time.ToString("HH:mm", CultureInfo.InvariantCulture), RepeatOverdue = _repeatOverdue.IsChecked == true });
+        _presetFeedback.Text = ok ? "Saved for new reminders" : "Couldn’t save the default. Try again.";
+    }
+
+    /// <summary>Builds a throwaway reminder from the form for the summary and preview. Never validates.</summary>
+    private ReminderItem PreviewItem()
+    {
+        var item = Result.Copy();
+        item.AlertLog = [];
+        item.Kind = SelectedKind;
+        item.Repeat = SelectedRepeat;
+        item.RepeatEvery = int.TryParse(_every.Text, out var every) && every is >= 1 and <= 999 ? every : 1;
+        item.OccurrenceIndex = 0;
+        if (QuickAddWindow.TryReadPickerDate(_due, out var due) && due is { } day &&
+            TimeSpan.TryParseExact(_time.Text.Trim(), @"hh\:mm", CultureInfo.InvariantCulture, out var time) && time.TotalHours < 24)
+            item.ScheduleStart = day.Date + time;
+        else if (_original != null) item.ScheduleStart = _original.DueAt;
+        if (SelectedKind == ReminderKind.Subscription && _cancel.SelectedDate is { } cancel)
+        {
+            item.FixedCancelAt = _relativeCancel.IsChecked == true ? null : cancel.Date + item.ScheduleStart.TimeOfDay;
+            item.CancelBeforeDays = _relativeCancel.IsChecked == true ? Math.Clamp((item.ScheduleStart.Date - cancel.Date).Days, 0, 365) : null;
+        }
+        else { item.FixedCancelAt = null; item.CancelBeforeDays = null; }
+        item.AlertDays = _smart ? [.. _days] : null;
+        item.AlertOnDue = _onDue.IsChecked == true;
+        item.AlertTime = AlertPlan.TryParseTime(_alertTime.Text, out var at) ? at.ToString("HH:mm", CultureInfo.InvariantCulture) : null;
+        item.RepeatOverdue = _repeatOverdue.IsChecked == true;
+        item.SnoozeUntil = null;
+        return item;
+    }
+
+    private void UpdateAlerts()
+    {
+        if (_alertsSummary.Parent == null) return;
+        _useSmart.Content = $"Use {AlertPlan.Summary(PresetItem(AlertPlan.PresetFor(_presets, SelectedKind)))} instead";
+        _classicPanel.Visibility = _smart ? Visibility.Collapsed : Visibility.Visible;
+        _smartPanel.Visibility = _smart ? Visibility.Visible : Visibility.Collapsed;
+        var item = PreviewItem();
+        var extras = new List<string>();
+        if (_smart) extras.Add(AlertPlan.AlertTimeOf(item).ToString("HH:mm", CultureInfo.InvariantCulture));
+        if (_notify.IsChecked == true) extras.Add("Notification");
+        if (_blink.IsChecked == true) extras.Add("Light");
+        _alertsSummary.Inlines.Clear();
+        _alertsSummary.Inlines.Add(new System.Windows.Documents.Run(AlertPlan.Summary(item)) { FontWeight = FontWeights.SemiBold });
+        if (extras.Count > 0) _alertsSummary.Inlines.Add(new System.Windows.Documents.Run("  · " + string.Join(" · ", extras)) { Foreground = Resource("Muted"), FontSize = 12 });
+        _presetLink.Content = $"Save as default for {new ReminderItem { Kind = SelectedKind }.KindLabel}";
+        _presetLink.Visibility = _savePreset == null ? Visibility.Collapsed : Visibility.Visible;
+        _presetFeedback.Visibility = _presetLink.Visibility;
+
+        _chips.Children.Clear();
+        foreach (var days in _days)
+        {
+            var chip = new Button { Style = (Style)FindResource("GoldButton"), MinHeight = 30, Padding = new Thickness(11, 0, 9, 0), Margin = new Thickness(0, 0, 6, 6), ToolTip = "Remove" };
+            chip.Content = new TextBlock { Text = $"{days} day{(days == 1 ? "" : "s")}  ×", FontSize = 12.5 };
+            AutomationProperties.SetName(chip, $"Remove alert {days} days before");
+            var value = days;
+            chip.Click += (_, _) => { _days.Remove(value); UpdateAlerts(); };
+            _chips.Children.Add(chip);
+        }
+        if (_days.Count == 0) _chips.Children.Add(new TextBlock { Text = "No advance alerts", Foreground = Resource("Muted"), FontSize = 12, Margin = new Thickness(0, 4, 0, 6) });
+
+        _preview.Children.Clear();
+        _preview.Children.Add(new TextBlock { Text = "NEXT 3 ALERTS", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Resource("Gold"), Margin = new Thickness(0, 0, 0, 4) });
+        if (!_smart)
+        {
+            _preview.Children.Add(new TextBlock { Text = $"Daily at {item.DueAt:HH:mm} from {AlertPlan.SafeAddDays(item.DueAt, -item.LeadDays):ddd dd MMM}.", FontSize = 12.5, TextWrapping = TextWrapping.Wrap });
+            return;
+        }
+        var now = DateTime.Now;
+        var moments = AlertPlan.Upcoming(item, now, 4);
+        if (moments.Count == 0) _preview.Children.Add(new TextBlock { Text = "No upcoming alerts.", FontSize = 12.5, Foreground = Resource("Muted") });
+        foreach (var moment in moments.Take(3))
+        {
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            row.Children.Add(new TextBlock { Text = moment.At.ToString("ddd dd MMM · HH:mm", CultureInfo.CurrentCulture), FontWeight = FontWeights.SemiBold, FontSize = 12.5 });
+            var what = new TextBlock { Text = MomentLabel(item, moment), FontSize = 12.5, TextWrapping = TextWrapping.Wrap };
+            Grid.SetColumn(what, 1); row.Children.Add(what);
+            _preview.Children.Add(row);
+        }
+        if (moments.Count > 3)
+            _preview.Children.Add(new TextBlock { Text = $"Then {moments[3].At:ddd dd MMM · HH:mm}, {MomentLabel(item, moments[3]).ToLowerInvariant()}. No alerts on the days in between.", FontSize = 11.5, Foreground = Resource("Muted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+    }
+
+    private static string MomentLabel(ReminderItem item, AlertMoment moment)
+    {
+        var target = moment.Deadline.Kind is DeadlineKind.CancelBy or DeadlineKind.CancelBefore ? "cancellation deadline"
+            : item.Kind == ReminderKind.Subscription ? "renewal" : "due date";
+        return moment.Offset switch
+        {
+            0 => target == "renewal" ? "Renewal due" : target == "due date" ? "Due" : "Cancellation deadline",
+            < 0 => "Overdue reminder",
+            1 => $"1 day before {target}",
+            var days => $"{days} days before {target}"
+        };
+    }
+
+    private void Pair(StackPanel parent, (TextBlock Label, Control Control) left, (TextBlock Label, Control Control) right, double rightWidth)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(rightWidth) });
+        var a = new StackPanel(); var b = new StackPanel();
+        Field(a, left.Label, left.Control); Field(b, right.Label, right.Control);
+        Grid.SetColumn(b, 1);
+        grid.Children.Add(a); grid.Children.Add(b);
+        parent.Children.Add(grid);
     }
 
     private record Choice<T>(T Value, string Label)
@@ -144,6 +370,10 @@ public sealed class ReminderEditorWindow : Window
         _repeat.SelectedValue = repeat;
         _every.Text = every.ToString(CultureInfo.InvariantCulture);
         _lead.Text = lead.ToString(CultureInfo.InvariantCulture);
+        // New reminders always start with the type's saved alert preset.
+        _smart = true;
+        Apply(AlertPlan.PresetFor(_presets, SelectedKind));
+        UpdateAlerts();
     }
     private void UpdateFields()
     {
@@ -172,7 +402,9 @@ public sealed class ReminderEditorWindow : Window
         if (!TimeSpan.TryParseExact(_time.Text.Trim(), @"hh\:mm", CultureInfo.InvariantCulture, out var time) || time.TotalHours >= 24) { Error("Enter a time such as 09:00 or 18:30.", _time); return; }
         var every = 1;
         if (SelectedRepeat != RepeatUnit.None && (!int.TryParse(_every.Text, out every) || every < 1 || every > 999)) { Error("Repeat every must be between 1 and 999.", _every); return; }
-        if (!int.TryParse(_lead.Text, out var lead) || lead < 0 || lead > 365) { Error("Reminder lead time must be 0 to 365 days.", _lead); return; }
+        if (!int.TryParse(_lead.Text, out var lead) || lead < 0 || lead > 365) { SetAlertsOpen(true); Error("Reminder lead time must be 0 to 365 days.", _lead); return; }
+        var alertTime = new TimeOnly(9, 0);
+        if (_smart && !AlertPlan.TryParseTime(_alertTime.Text, out alertTime)) { SetAlertsOpen(true); Error("Enter an alert time such as 09:00.", _alertTime); return; }
         decimal? amount = null;
         if (_moneyGroup.Visibility == Visibility.Visible && !string.IsNullOrWhiteSpace(_amount.Text))
         {
@@ -215,6 +447,12 @@ public sealed class ReminderEditorWindow : Window
         next.CancelBeforeDays = cancelDays; next.TrackingDate = SelectedKind is ReminderKind.Subscription or ReminderKind.OilChange ? _tracking.SelectedDate : null;
         next.CurrentKm = currentKm; next.NextServiceKm = nextKm; next.ServiceIntervalKm = intervalKm;
         next.Notify = _notify.IsChecked == true; next.Blink = _blink.IsChecked == true; next.Notes = _notes.Text.Trim();
+        next.AlertDays = _smart ? AlertPlan.CleanDays(_days) : null;
+        next.AlertOnDue = _onDue.IsChecked == true;
+        next.AlertTime = _smart ? alertTime.ToString("HH:mm", CultureInfo.InvariantCulture) : next.AlertTime;
+        next.RepeatOverdue = _repeatOverdue.IsChecked == true;
+        // Switching an existing reminder from Classic must not replay moments that already passed.
+        if (_original != null && !AlertPlan.IsSmart(_original) && _smart) AlertDispatcher.CoverCurrent(next, DateTime.Now);
         if (scheduleChanged || fixedCancelAt != _original?.FixedCancelAt || next.LeadDays != _original?.LeadDays || next.CancelBeforeDays != _original?.CancelBeforeDays || next.CurrentKm != _original?.CurrentKm || next.NextServiceKm != _original?.NextServiceKm)
         { next.SnoozeUntil = null; next.LastNotificationKey = ""; }
         Result = next; DialogResult = true;

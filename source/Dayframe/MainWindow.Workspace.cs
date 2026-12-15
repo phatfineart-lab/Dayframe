@@ -13,6 +13,15 @@ public partial class MainWindow
     private ReminderWorkspace? _reminderWorkspace;
     private readonly DispatcherTimer _reminderTick = new() { Interval = TimeSpan.FromSeconds(30) };
     private bool _lastBalloonWasReminder;
+    private IReadOnlyList<ReminderAlert> _lastReminderAlerts = [];
+
+    // "Sent" is recorded at dispatch; these record that Windows showed it and that the user opened it.
+    private void OnReminderBalloon(bool clicked)
+    {
+        if (!_lastBalloonWasReminder || _lastReminderAlerts.Count == 0) return;
+        AlertDispatcher.MarkShown(_lastReminderAlerts, DateTime.Now, clicked);
+        SaveQuiet();
+    }
     private bool _usingKeyboard;
     private int _signalCount = -1;
     private string _reminderFingerprint = "";
@@ -205,13 +214,14 @@ public partial class MainWindow
         }
         if (_tray is { Visible: true })
         {
-            var due = ReminderSchedule.TakeNotifications(_state.Reminders, now);
+            var due = AlertDispatcher.Take(_state.Reminders, now);
             // Still alert on time during a disk failure. Retry only the checkpoint, never the balloon.
             if (due.Count > 0 || _pendingNotificationSave) _pendingNotificationSave = !Save();
             if (due.Count > 0)
             {
                 _lastBalloonWasReminder = true;
-                var message = string.Join("\n", due.Take(3).Select(i => $"{i.Title}: {ReminderSchedule.Status(i, now)}"));
+                _lastReminderAlerts = due;
+                var message = string.Join("\n", due.Take(3).Select(a => $"{a.Item.Title}: {a.Message}"));
                 if (due.Count > 3) message += $"\n+ {due.Count - 3} more. Open Reminder to review.";
                 if (message.Length > 240) message = message[..237] + "…";
                 if (!IsTestHost) _tray.ShowBalloonTip(7000, due.Count == 1 ? "Dayframe reminder" : $"Dayframe · {due.Count} reminders", message, Forms.ToolTipIcon.Warning);

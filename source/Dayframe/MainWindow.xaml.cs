@@ -405,7 +405,8 @@ public partial class MainWindow : Window
             _trayMenu.Opening += (_, _) => { showItem.Text = IsVisible ? "Hide widget" : "Show widget"; pauseItem.Text = _paused ? "Resume" : "Pause"; };
             _tray = new Forms.NotifyIcon { Icon = _trayIcon, Text = "Dayframe", ContextMenuStrip = _trayMenu, Visible = true };
             _tray.DoubleClick += (_, _) => Dispatcher.BeginInvoke(ShowWidget);
-            _tray.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(() => { ShowWidget(); SelectPage(_lastBalloonWasReminder ? "Reminder" : "Focus"); });
+            _tray.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(() => { OnReminderBalloon(clicked: true); ShowWidget(); SelectPage(_lastBalloonWasReminder ? "Reminder" : "Focus"); });
+            _tray.BalloonTipShown += (_, _) => Dispatcher.BeginInvoke(() => OnReminderBalloon(clicked: false));
             _trayMenu.Items.Insert(1, new Forms.ToolStripMenuItem("Quick Add", null, (_, _) => Dispatcher.BeginInvoke(() => OpenQuickAdd(fromHotkey: false))));
             _trayMenu.Items.Insert(2, new Forms.ToolStripMenuItem("Today", null, (_, _) => Dispatcher.BeginInvoke(() => { ShowWidget(); SelectPage("Today"); })));
             _trayMenu.Items.Insert(6, new Forms.ToolStripMenuItem("Reminders", null, (_, _) => Dispatcher.BeginInvoke(() => { ShowWidget(); SelectPage("Reminder"); })));
@@ -939,6 +940,8 @@ public partial class MainWindow : Window
             _state.PomodoroPresets.Add(preset);
         foreach (var reminder in restored.Reminders.Where(item => _state.Reminders.All(r => r.Id != item.Id)))
             _state.Reminders.Add(reminder);
+        foreach (var preset in restored.AlertPresets.Where(preset => _state.AlertPresets.All(p => p.Kind != preset.Kind)))
+            _state.AlertPresets.Add(preset);
         _state.IntervalSeconds = restored.IntervalSeconds;
         _state.AlwaysOnTop = restored.AlwaysOnTop;
         _state.FillPhotos = restored.FillPhotos;

@@ -238,7 +238,7 @@ public static class TodayBuilder
             var dueOverdue = effectiveDue < now;
             var cancelReached = effectiveCancel is { } cNow && cNow <= now;
             var cancelInPlay = effectiveCancel is { } cPlay &&
-                (cPlay < windowEnd || cPlay <= now || now >= cPlay.AddDays(-item.LeadDays));
+                (cPlay < windowEnd || cPlay <= now || now >= AlertPlan.AttentionStart(item, cPlay));
 
             bool showCancelPrimary;
             DateTime sortAt;

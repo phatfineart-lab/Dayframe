@@ -69,6 +69,8 @@ internal static partial class Phase6Checks
             Field<ComboBox>(e, "_repeat").SelectedValue = RepeatUnit.Monthly;
             Field<TextBox>(e, "_every").Text = "3";
             Field<TextBox>(e, "_lead").Text = "5";
+            typeof(ReminderEditorWindow).GetField("_days", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(e, new System.Collections.Generic.List<int> { 5, 1 });
+            Field<TextBox>(e, "_alertTime").Text = "08:15";
             Field<DatePicker>(e, "_cancel").SelectedDate = cancelDate;
             Field<CheckBox>(e, "_notify").IsChecked = false;
             Field<CheckBox>(e, "_blink").IsChecked = false;
@@ -80,6 +82,7 @@ internal static partial class Phase6Checks
                 $"{label}: date, time, repeat or lead days changed ({r.DueAt:yyyy-MM-dd HH:mm}, {r.Repeat} x{r.RepeatEvery}, {r.LeadDays}).");
             Check(r.FixedCancelAt == cancelDate.AddHours(10.5) && r.CancelBeforeDays == null, $"{label}: fixed cancellation date was lost.");
             Check(!r.Notify && !r.Blink && r.Kind == ReminderKind.Subscription && !r.Completed, $"{label}: Notify, Blink, type or status changed.");
+            Check(r.AlertDays is [5, 1] && r.AlertTime == "08:15" && r.AlertOnDue, $"{label}: alert moments were lost.");
         }
         bool FailedWrite(Func<bool> action)
         {

@@ -268,9 +268,12 @@ public partial class QuickAddWindow : Window
 
     private void UpdateReminderDefaultsHint()
     {
-        var (repeat, every, lead) = ReminderEditorWindow.DefaultTemplateFor(SelectedReminderKind);
+        var (repeat, every, _) = ReminderEditorWindow.DefaultTemplateFor(SelectedReminderKind);
         var repeatText = repeat == RepeatUnit.None ? "one time" : every == 1 ? repeat.ToString().ToLowerInvariant() : $"every {every} {repeat.ToString().ToLowerInvariant()}";
-        ReminderDefaultsHint.Text = $"Default alert: {lead} days before · {repeatText}.";
+        var preset = AlertPlan.PresetFor(_host.AlertPresets, SelectedReminderKind);
+        var probe = new ReminderItem();
+        AlertPlan.Apply(probe, preset);
+        ReminderDefaultsHint.Text = $"Default alerts: {AlertPlan.Summary(probe)} · {preset.Time} · {repeatText}.";
     }
 
     private void GoalMinus_Click(object sender, RoutedEventArgs e)
@@ -469,7 +472,7 @@ public partial class QuickAddWindow : Window
         }
         var kind = SelectedReminderKind;
         var (repeat, every, lead) = ReminderEditorWindow.DefaultTemplateFor(kind);
-        return new ReminderItem
+        var item = new ReminderItem
         {
             Title = title,
             Kind = kind,
@@ -482,6 +485,8 @@ public partial class QuickAddWindow : Window
             Notify = true,
             Blink = true
         };
+        AlertPlan.Apply(item, AlertPlan.PresetFor(_host.AlertPresets, kind));
+        return item;
     }
 
     private bool SubmitReminder()
@@ -552,7 +557,8 @@ public partial class QuickAddWindow : Window
         var draft = TryBuildReminderDraft(requireTitle: false, out var error, out var badField);
         if (draft == null) { ShowError(error, badField); return; }
         // Never persist before the user explicitly confirms inside ReminderEditorWindow.
-        var editor = new ReminderEditorWindow(null, draft.Kind, draft.ScheduleStart.Date, service: false, draft: draft)
+        var editor = new ReminderEditorWindow(null, draft.Kind, draft.ScheduleStart.Date, service: false, draft: draft,
+            presets: _host.AlertPresets, savePreset: _host.TrySaveAlertPreset)
         {
             Owner = this,
             ShowActivated = ShowActivated

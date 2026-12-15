@@ -5,6 +5,7 @@ namespace Dayframe;
 
 public enum ReminderKind { Subscription, OilChange, CreditCard, Invoice, Birthday, Anniversary, Ceremony, Bill, Other }
 public enum RepeatUnit { None, Daily, Weekly, Monthly, Yearly }
+public enum BillingStatus { Active, Trial, Paused, Cancelled }
 
 public sealed class ReminderRecord
 {
@@ -42,6 +43,17 @@ public sealed class ReminderItem
     public DateTime? SnoozeUntil { get; set; }
     public string LastNotificationKey { get; set; } = "";
     public List<ReminderRecord> History { get; set; } = [];
+    /// <summary>Days-before alert moments. Null keeps the Phase 6 "Classic" daily lead window.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<int>? AlertDays { get; set; }
+    public bool AlertOnDue { get; set; } = true;
+    /// <summary>Local "HH:mm" for advance and overdue alerts; the due alert uses the deadline's own time.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? AlertTime { get; set; }
+    public bool RepeatOverdue { get; set; } = true;
+    public List<AlertCheckpoint> AlertLog { get; set; } = [];
+    /// <summary>Null on Phase 6 data: billing is then inferred, never assumed cancelled.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public BillingStatus? BillingStatus { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public DateTime? BillingStatusFrom { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public DateTime? TrialEndsAt { get; set; }
     [JsonIgnore] public DateTime DueAt => ReminderSchedule.Occurrence(this, OccurrenceIndex);
     [JsonIgnore] public DateTime? CancelAt => FixedCancelAt ?? (CancelBeforeDays is { } days ? DueAt.AddDays(-days) : null);
     [JsonIgnore] public bool MileageDue => Kind == ReminderKind.OilChange && CurrentKm.HasValue && NextServiceKm.HasValue && CurrentKm >= NextServiceKm;
@@ -68,7 +80,7 @@ public static class ReminderSchedule
         var days = (entry.At.Date - today.Date).Days;
         if (days < 0) return RenewalStage.Overdue;
         if (days == 0) return RenewalStage.Due;
-        var lead = entry.Item.LeadDays;
+        var lead = AlertPlan.LeadWindowDays(entry.Item);
         if (days > lead) return RenewalStage.Scheduled;
         if (days == lead) return RenewalStage.Reminder;
         if (days == 1 || 3 * days <= lead) return RenewalStage.Imminent;
@@ -98,17 +110,20 @@ public static class ReminderSchedule
     public static bool NeedsAttention(ReminderItem item, DateTime now)
     {
         if (!item.Enabled || item.Completed || item.SnoozeUntil > now) return false;
-        return item.MileageDue || now >= item.DueAt.AddDays(-item.LeadDays)
-            || (item.CancelAt is { } cancel && now >= cancel.AddDays(-item.LeadDays));
+        if (AlertPlan.BillingStopped(item, item.DueAt)) return false;
+        return item.MileageDue || now >= AlertPlan.AttentionStart(item, item.DueAt)
+            || (item.CancelAt is { } cancel && now >= AlertPlan.AttentionStart(item, cancel));
     }
 
     public static string Status(ReminderItem item, DateTime now)
     {
         if (item.Completed) return "Completed";
         if (!item.Enabled) return "Paused";
+        if (item.Kind == ReminderKind.Subscription && item.BillingStatus == BillingStatus.Cancelled && AlertPlan.BillingStopped(item, now)) return "Cancelled";
+        if (item.Kind == ReminderKind.Subscription && item.BillingStatus == BillingStatus.Paused && AlertPlan.BillingStopped(item, now)) return "Billing paused";
         if (item.SnoozeUntil > now) return $"Snoozed until {item.SnoozeUntil:dd MMM, HH:mm}";
         if (item.MileageDue) return "Service mileage reached";
-        if (item.CancelAt is { } cancel && now >= cancel.AddDays(-item.LeadDays))
+        if (item.CancelAt is { } cancel && now >= AlertPlan.AttentionStart(item, cancel))
         {
             if (now >= cancel && (item.DueAt > now || cancel >= item.DueAt))
                 return "Cancellation deadline reached";
@@ -137,7 +152,7 @@ public static class ReminderSchedule
     public static List<ReminderItem> TakeNotifications(IEnumerable<ReminderItem> items, DateTime now)
     {
         var result = new List<ReminderItem>();
-        foreach (var item in items.Where(i => i.Notify && NeedsAttention(i, now)))
+        foreach (var item in items.Where(i => i.Notify && !AlertPlan.IsSmart(i) && NeedsAttention(i, now)))
         {
             var key = NotificationKey(item, now);
             if (item.LastNotificationKey == key) continue;
@@ -176,6 +191,8 @@ public static class ReminderSchedule
         {
             var at = Occurrence(item, index);
             if (at >= limit || at == DateTime.MaxValue) yield break;
+            // Renewals after billing stopped are not shown; earlier ones and the history remain.
+            if (AlertPlan.BillingStopped(item, at)) yield break;
             if (at >= from && at < to) yield return new(item, at, item.Title);
             if (item.CancelBeforeDays is { } offset)
             {
@@ -197,5 +214,9 @@ public static class ReminderSchedule
         item.Title ??= "Untitled reminder";
         item.Currency ??= "VND";
         item.Notes ??= "";
+        if (item.AlertDays != null) item.AlertDays = AlertPlan.CleanDays(item.AlertDays);
+        if (item.AlertTime != null && !AlertPlan.TryParseTime(item.AlertTime, out _)) item.AlertTime = null;
+        item.AlertLog = (item.AlertLog ?? []).Where(c => c != null).OrderBy(c => c.At).TakeLast(AlertPlan.MaxCheckpoints).ToList();
+        if (item.BillingStatus is { } billing && !Enum.IsDefined(billing)) item.BillingStatus = null;
     }
 }

@@ -36,6 +36,10 @@ public sealed class AppState
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? PhotoAlbums { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? PlayingAlbum { get; set; }
     public List<ReminderItem> Reminders { get; set; } = [];
+    /// <summary>Alert defaults per reminder type, applied only to new reminders.</summary>
+    public List<AlertPreset> AlertPresets { get; set; } = [];
+    /// <summary>Last page inside the Reminder tab: "Reminders" or "Subscriptions".</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? ReminderPage { get; set; }
     public string SelectedTab { get; set; } = "Image";
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? StartPage { get; set; }
@@ -217,6 +221,9 @@ public sealed class LibraryStore
         state.Reminders ??= [];
         state.Reminders = state.Reminders.Where(item => item is not null).ToList();
         foreach (var item in state.Reminders) ReminderSchedule.Normalize(item);
+        state.AlertPresets = (state.AlertPresets ?? []).Where(p => p != null && Enum.IsDefined(p.Kind))
+            .GroupBy(p => p.Kind).Select(g => AlertPlan.PresetFor(g, g.Key)).ToList();
+        if (state.ReminderPage is not ("Reminders" or "Subscriptions")) state.ReminderPage = null;
         state.Slides ??= [];
         state.Slides = state.Slides.Where(slide => slide is not null).ToList();
         Gallery.Normalize(state);

@@ -149,6 +149,10 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
         };
         if (showCancel && item.CancelAt > now)
             shortStatus = $"Cancel by {item.CancelAt:dd MMM}" + (item.CancelAt.Value.Year == now.Year ? "" : $" {item.CancelAt:yy}");
+        // Before its first alert, a smart reminder shows when it will next alert rather than each moment.
+        else if (!urgent && item.Enabled && !item.Completed && !(item.SnoozeUntil > now) && AlertPlan.IsSmart(item) &&
+                 AlertPlan.Upcoming(item, now, 1).FirstOrDefault() is { } next)
+            shortStatus = $"Next alert {next.At:dd MMM}";
         var status = Line(shortStatus, 12, urgent ? "ErrorText" : "Gold");
         if (showCancel && item.CancelAt > now) status.Foreground = Brushes.SaddleBrown;
         status.ToolTip = fullStatus;
@@ -197,7 +201,8 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
 
     public void Edit(ReminderItem? item, ReminderKind kind = ReminderKind.Other, bool service = false)
     {
-        var editor = new ReminderEditorWindow(item, kind, _calendarMode ? _selectedDate : DateTime.Today, service) { Owner = Window.GetWindow(this) };
+        var editor = new ReminderEditorWindow(item, kind, _calendarMode ? _selectedDate : DateTime.Today, service,
+            presets: _state.AlertPresets, savePreset: SavePreset) { Owner = Window.GetWindow(this) };
         if (editor.ShowDialog() != true) return;
         var index = item == null ? -1 : _state.Reminders.IndexOf(item);
         if (index < 0) _state.Reminders.Add(editor.Result); else _state.Reminders[index] = editor.Result;
@@ -206,6 +211,19 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
             if (index < 0) _state.Reminders.Remove(editor.Result);
             else _state.Reminders[index] = item!;
         });
+    }
+
+    private bool SavePreset(AlertPreset preset)
+    {
+        var index = _state.AlertPresets.FindIndex(p => p.Kind == preset.Kind);
+        var previous = index >= 0 ? _state.AlertPresets[index] : null;
+        if (index >= 0) _state.AlertPresets[index] = preset; else _state.AlertPresets.Add(preset);
+        try { _save(); return true; }
+        catch
+        {
+            if (previous != null) _state.AlertPresets[index] = previous; else _state.AlertPresets.Remove(preset);
+            return false;
+        }
     }
 
     private void Complete(ReminderItem item)
@@ -232,7 +250,8 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
         }
         Add("View / edit details", () => Edit(item));
         menu.Items.Add(new Separator());
-        Add(item.Enabled ? "Pause reminders" : "Resume reminders", () => Change(item, copy => copy.Enabled = !copy.Enabled));
+        // Resuming never replays alert moments that passed while paused.
+        Add(item.Enabled ? "Pause reminders" : "Resume reminders", () => Change(item, copy => { copy.Enabled = !copy.Enabled; if (copy.Enabled) AlertDispatcher.CoverCurrent(copy, DateTime.Now); }));
         if (item.Completed) Add("Reopen", () => Change(item, copy => { copy.Completed = false; copy.LastNotificationKey = ""; }));
         if (item.SnoozeUntil != null) Add("Clear snooze", () => Change(item, copy => copy.SnoozeUntil = null));
         Add($"History ({item.History.Count})", () => ShowHistory(item));

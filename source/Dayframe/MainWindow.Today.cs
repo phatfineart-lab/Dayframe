@@ -340,6 +340,18 @@ public partial class MainWindow
         return true;
     }
 
+    internal IReadOnlyList<AlertPreset> AlertPresets => _state.AlertPresets;
+
+    internal bool TrySaveAlertPreset(AlertPreset preset)
+    {
+        var index = _state.AlertPresets.FindIndex(p => p.Kind == preset.Kind);
+        var previous = index >= 0 ? _state.AlertPresets[index] : null;
+        if (index >= 0) _state.AlertPresets[index] = preset; else _state.AlertPresets.Add(preset);
+        if (SaveQuiet()) return true;
+        if (previous != null) _state.AlertPresets[index] = previous; else _state.AlertPresets.Remove(preset);
+        return false;
+    }
+
     internal bool TryAddReminder(ReminderItem draft, out string error)
     {
         if (string.IsNullOrWhiteSpace(draft.Title)) { error = "Enter a name for this reminder."; return false; }
