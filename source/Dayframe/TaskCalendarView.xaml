@@ -2,7 +2,11 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Dayframe" FontFamily="Segoe UI" Foreground="#30343B" Focusable="True">
   <UserControl.Resources>
-    <ContextMenu x:Key="TaskActions"><MenuItem Header="Delete task…" Click="DeleteCalendarTask_Click"/></ContextMenu>
+    <ContextMenu x:Key="TaskActions" Opened="TaskActions_Opened">
+      <MenuItem Header="Mark done" Click="CompleteCalendarTask_Click"/>
+      <Separator/>
+      <MenuItem Header="Delete task…" Click="DeleteCalendarTask_Click"/>
+    </ContextMenu>
     <local:TaskChipBrush x:Key="TaskFill"/>
     <local:TaskChipBrush x:Key="TaskEdge" Edge="True"/>
     <Style x:Key="UrgencyMark" TargetType="Control">
@@ -50,6 +54,12 @@
             <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
           </Border>
           <Control x:Name="Urgency" Style="{StaticResource UrgencyMark}"/>
+          <Border x:Name="DoneBadge" Visibility="{Binding DoneMarkVisibility, RelativeSource={RelativeSource TemplatedParent}}"
+                  Width="14" Height="14" CornerRadius="7" Background="#206958" Margin="0,0,4,4"
+                  HorizontalAlignment="Right" VerticalAlignment="Bottom" IsHitTestVisible="False">
+            <Path Data="M 1,4 L 4,7 L 9,1" Stroke="White" StrokeThickness="1.6" StrokeLineJoin="Round"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
           <Border x:Name="StartGrip" Visibility="Collapsed" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Top" Width="12" Height="2" Margin="0,1" CornerRadius="1" Background="{TemplateBinding BorderBrush}"/>
           <Border x:Name="EndGrip" Visibility="Collapsed" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Bottom" Width="12" Height="2" Margin="0,1" CornerRadius="1" Background="{TemplateBinding BorderBrush}"/>
         </Grid>
@@ -98,11 +108,15 @@
                 <Grid Margin="1,0,1,3">
                 <Border Background="{Binding Converter={StaticResource TaskFill}}" BorderBrush="{Binding Converter={StaticResource TaskEdge}}"
                         BorderThickness="3,0,0,0" CornerRadius="4" Padding="6,4" Cursor="SizeAll"
-                        ContextMenu="{StaticResource TaskActions}" MouseLeftButtonDown="TrayItem_Down" ToolTip="Drag onto a day to give this task a time.">
+                        ContextMenu="{StaticResource TaskActions}" MouseLeftButtonDown="TrayItem_Down" ToolTip="Drag onto a day to schedule. Right-click to mark done or reopen.">
                   <DockPanel>
                     <Path DockPanel.Dock="Left" Data="M 0,0 L 0,1 M 4,0 L 4,1 M 0,4 L 0,5 M 4,4 L 4,5 M 0,8 L 0,9 M 4,8 L 4,9" Stroke="#6B7280" StrokeThickness="2"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" Margin="4,0,7,0" VerticalAlignment="Center"/>
-                    <TextBlock Text="{Binding Title}" FontSize="10.5" FontWeight="SemiBold" Foreground="#30343B" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Title}" FontSize="10.5" FontWeight="SemiBold" Foreground="#30343B" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                        <DataTrigger Binding="{Binding Complete}" Value="True"><Setter Property="TextDecorations" Value="Strikethrough"/></DataTrigger>
+                      </Style.Triggers></Style></TextBlock.Style>
+                    </TextBlock>
                   </DockPanel>
                 </Border>
                 <Control x:Name="TrayUrgency" Style="{StaticResource UrgencyMark}"/>

@@ -110,7 +110,7 @@ public static class TodayBuilder
         for (var i = 0; i < state.OneTimeTasks.Count; i++)
         {
             var task = state.OneTimeTasks[i];
-            if (task is null) continue;
+            if (task is null || task.IsArchived(now)) continue;
             var range = task.Schedule is { } r && r.End > r.Start ? r : null;
 
             if (range == null)

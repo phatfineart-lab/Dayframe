@@ -71,6 +71,7 @@ public partial class MainWindow
                 if (_currentTab == "Image") DisplayCurrent();
                 else if (_currentTab == "Today") RefreshToday(force: true);
                 else if (_currentTab == "Daily" && rolledOver) RefreshDaily();
+                else if (IsOneTimeList) RefreshArchiveIfDue();
             }
         };
         ReminderHost.Content = _reminderWorkspace;
@@ -121,7 +122,8 @@ public partial class MainWindow
         }
         if (checklist)
         {
-            if (DailyForm.Visibility == Visibility.Visible && !ReferenceEquals(DailyList.ItemsSource, CurrentTasks))
+            if (previous != page) _archiveOpen = false;
+            if (DailyForm.Visibility == Visibility.Visible && _editingOneTime != IsOneTimeList)
                 CloseDailyForm();
             if (previous != page) ChecklistSwitch.IsChecked = true;
             RefreshDaily();
@@ -206,6 +208,7 @@ public partial class MainWindow
     private void TickReminders()
     {
         var now = DateTime.Now;
+        if (IsOneTimeList) RefreshArchiveIfDue();
         if (_currentTab == "Tasks" && TaskPlanner.IsVisible) TaskPlanner.RefreshClock();
         var rolledOver = NormalizeDailyForToday();
         if (_currentTab == "Daily" && (rolledOver || _dailyViewDate != DailyClock().Date)) RefreshDaily();

@@ -108,6 +108,7 @@ public partial class MainWindow : Window
         LoadPomodoroSettings();
         UpdatePomodoroUi();
         InitializeWorkspace();
+        if (_store.TaskDatesAddedOnLoad) Save();
         if (_currentTab == "Image") DisplayCurrent();
         UpdateFocusClocks();
         SyncFocusTick();

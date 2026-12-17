@@ -66,6 +66,16 @@ public partial class MainWindow
             _dropSlot = index + 1;
             line = top + row.ActualHeight;
         }
+        if (IsOneTimeList && _dragGrip.DataContext is ChecklistTask dragged)
+        {
+            var boundary = DailyList.Items.Cast<ChecklistTask>().Count(t => !t.Complete);
+            var clamped = dragged.Complete ? Math.Max(boundary, _dropSlot) : Math.Min(boundary, _dropSlot);
+            if (clamped != _dropSlot && DailyList.ItemContainerGenerator.ContainerFromIndex(boundary) is FrameworkElement firstDone)
+            {
+                _dropSlot = clamped;
+                line = firstDone.TranslatePoint(new Point(), DailyScroll).Y;
+            }
+        }
         TaskDropOffset.Y = Math.Clamp(line, 0, Math.Max(0, DailyScroll.ActualHeight - 2));
         TaskDropLine.Visibility = _dropSlot >= 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -86,8 +96,14 @@ public partial class MainWindow
 
         var tasks = CurrentTasks;
         var from = tasks.IndexOf(task);
-        if (from < 0 || slot > tasks.Count) return;
-        var to = slot > from ? slot - 1 : slot;
+        var visibleFrom = DailyList.Items.IndexOf(task);
+        if (from < 0 || visibleFrom < 0 || slot > DailyList.Items.Count) return;
+        // The visible partition omits archived rows. Move relative to the displayed
+        // neighbour instead of using a filtered row number as a saved-list index.
+        var neighbour = (ChecklistTask)DailyList.Items[slot > visibleFrom ? slot - 1 : slot];
+        if (IsOneTimeList && neighbour.Complete != task.Complete) return;
+        var to = tasks.IndexOf(neighbour);
+        if (to < 0) return;
         if (to == from) return;
         void Move()
         {

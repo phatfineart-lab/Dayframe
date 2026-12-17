@@ -124,6 +124,7 @@ public sealed class LibraryStore
     /// <summary>Number of photos found in the Photos folder that the library had lost track of and re-added on load.</summary>
     public int RecoveredPhotoCount { get; private set; }
     public bool DailyResetOnLoad { get; private set; }
+    public bool TaskDatesAddedOnLoad { get; private set; }
     private bool _legacyPrimary;
 
     public LibraryStore()
@@ -156,6 +157,7 @@ public sealed class LibraryStore
                 && !root.TryGetProperty("DailyTasks", out _);
         var today = DateTime.Today;
         DailyResetOnLoad = state.DailyTasks.Any(t => t.Habit == null || t.ProgressDate.Date != today);
+        TaskDatesAddedOnLoad = state.OneTimeTasks.Any(t => t.Complete && t.CompletedAt == null);
         Normalize(state, deferDailyRollover ? null : today);
         return state;
     }
@@ -163,7 +165,7 @@ public sealed class LibraryStore
     public AppState Load(Func<string, bool>? confirmRecovery = null, bool deferDailyRollover = false)
     {
         AppState? state = null;
-        DailyResetOnLoad = false;
+        DailyResetOnLoad = TaskDatesAddedOnLoad = false;
         _legacyPrimary = false;
         bool primaryExists = File.Exists(StatePath);
         if (primaryExists)
@@ -248,7 +250,14 @@ public sealed class LibraryStore
         state.DailyTasks = (state.DailyTasks ?? []).Where(task => task != null && !string.IsNullOrWhiteSpace(task.Title)).ToList();
         foreach (var task in state.DailyTasks) task.Normalize(day);
         state.OneTimeTasks = (state.OneTimeTasks ?? []).Where(task => task != null && !string.IsNullOrWhiteSpace(task.Title)).ToList();
-        foreach (var task in state.OneTimeTasks) task.Normalize(null);
+        // ProgressDate on older one-time tasks is the creation date, not completion.
+        // Give those completed tasks a full grace period from their first upgraded load.
+        var loadedAt = DateTimeOffset.UtcNow;
+        foreach (var task in state.OneTimeTasks)
+        {
+            task.Normalize(null);
+            task.SetTaskProgress(task.Count, loadedAt);
+        }
         state.Reminders ??= [];
         state.Reminders = state.Reminders.Where(item => item is not null).ToList();
         foreach (var item in state.Reminders) ReminderSchedule.Normalize(item);

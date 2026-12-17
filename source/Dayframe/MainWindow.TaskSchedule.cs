@@ -27,6 +27,7 @@ public partial class MainWindow
             _geometryTimer.Start();
         };
         TaskPlanner.DeleteRequested += DeleteTask;
+        TaskPlanner.CompletionRequested += ToggleTask;
         TaskPlanner.EditRequested += task => OpenDailyForm(task);
         TaskPlanner.RangeChanged += (task, range) =>
         {
@@ -38,29 +39,28 @@ public partial class MainWindow
         TaskPlanner.RangeRequested += (start, end) => OpenDailyForm(null, new TaskTimeRange { Start = start, End = end });
     }
 
-    private void RefreshTaskView()
+    private void RefreshTaskView(List<ChecklistTask> tasks)
     {
-        bool calendar = IsOneTimeList && _state.TaskCalendarMode;
+        bool calendar = IsOneTimeList && !_archiveOpen && _state.TaskCalendarMode;
         TaskPageTitle.Foreground = (System.Windows.Media.Brush)FindResource(IsOneTimeList ? "Cream" : "HeadingWhite");
         TaskPageTitle.FontSize = IsOneTimeList ? 23 : 21;
         DailyNew.Height = TaskViewToggle.Height = IsOneTimeList ? 33 : 28;
         DailyNew.Background = (System.Windows.Media.Brush)FindResource(IsOneTimeList ? "IrisSelection" : "SelectedGlass");
         TaskViewToggle.Padding = new Thickness(13, 2, 13, 2);
-        TaskViewToggle.Visibility = IsOneTimeList ? Visibility.Visible : Visibility.Collapsed;
+        TaskViewToggle.Visibility = IsOneTimeList && !_archiveOpen ? Visibility.Visible : Visibility.Collapsed;
         TaskViewToggle.Content = calendar ? "List" : "Calendar";
         TaskViewToggle.ToolTip = calendar ? "Show task list" : "Show four-day calendar";
-        TaskListBody.Visibility = calendar ? Visibility.Collapsed : Visibility.Visible;
-        DailySummary.Visibility = calendar ? Visibility.Collapsed : Visibility.Visible;
+        TaskListBody.Visibility = DailySummary.Visibility = calendar || _archiveOpen ? Visibility.Collapsed : Visibility.Visible;
         TaskPlanner.Margin = new Thickness(0, 8, 0, 0);
         TaskPlanner.Visibility = calendar ? Visibility.Visible : Visibility.Collapsed;
         TaskPlanner.ColourByPriority = _state.TaskColorByPriority;
-        if (calendar) TaskPlanner.SetTasks(_state.OneTimeTasks);
+        if (calendar) TaskPlanner.SetTasks(tasks);
     }
 
     private void TaskViewToggle_Click(object sender, RoutedEventArgs e)
     {
         _state.TaskCalendarMode = !_state.TaskCalendarMode;
-        RefreshTaskView();
+        RefreshDaily();
         Save();
     }
 

@@ -752,6 +752,7 @@
         <DockPanel x:Name="DailyHeader">
           <Button x:Name="HabitPeriodButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Height="26" FontWeight="SemiBold" FontSize="11.5" Padding="10,0" Visibility="Collapsed"/>
           <Button x:Name="DailyNew" DockPanel.Dock="Right" Style="{StaticResource GoldButton}" Content="+ Add" Height="28" Padding="10,2" Click="DailyNew_Click"/>
+          <Button x:Name="ArchiveToggle" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource FlatButton}" Content="Archive" Height="33" Padding="9,2" Margin="0,0,5,0" Click="ArchiveToggle_Click"/>
           <Button x:Name="TaskViewToggle" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource FlatButton}" Height="28" Margin="0,0,5,0" Padding="8,2" Click="TaskViewToggle_Click" Content="Calendar"/>
           <Border x:Name="DailySwitch" DockPanel.Dock="Left" Background="#7AFFFFFF" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1" CornerRadius="12" Padding="3">
             <StackPanel Orientation="Horizontal">
@@ -810,6 +811,8 @@
             <TextBlock x:Name="DailyError" Visibility="Collapsed" FontSize="11" Foreground="{StaticResource ErrorText}" TextWrapping="Wrap"/>
             <DockPanel Margin="0,6,0,0">
               <Button x:Name="EditorDelete" DockPanel.Dock="Left" Visibility="Collapsed" Content="Delete…" Style="{StaticResource DangerButton}" Height="26" Padding="8,1" Click="EditorDelete_Click" ToolTip="Delete this task"/>
+              <CheckBox x:Name="EditorDone" DockPanel.Dock="Left" Content="Done" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center"
+                        Visibility="Collapsed" ToolTip="Save to mark this task done. Completed tasks move to Archive after 3 days."/>
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
               <Button Content="Cancel" Style="{StaticResource FlatButton}" Height="26" Padding="8,1" Click="DailyCancel_Click"/>
               <Button x:Name="DailyAdd" Content="Add task" Style="{StaticResource GoldButton}" Height="26" Padding="10,1" Margin="5,0,0,0" Click="DailyAdd_Click"/>
@@ -848,6 +851,29 @@
       <Border x:Name="TaskDropLine" Visibility="Collapsed" VerticalAlignment="Top" Height="2" Margin="2,0,8,0" CornerRadius="1" Background="{StaticResource FocusGold}" IsHitTestVisible="False">
         <Border.RenderTransform><TranslateTransform x:Name="TaskDropOffset"/></Border.RenderTransform>
       </Border>
+      </Grid>
+      <Grid x:Name="ArchivePanel" Grid.Row="1" Margin="0,7,0,0" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <TextBlock Text="Tasks move here 3 days after completion." FontSize="11.5" Foreground="{StaticResource Cream}" Margin="1,0,0,9"/>
+        <Border x:Name="ArchiveEmpty" Grid.Row="1" Background="{StaticResource GlassCard}" CornerRadius="13" VerticalAlignment="Center" Padding="8,24">
+          <TextBlock Text="No archived tasks yet." HorizontalAlignment="Center" FontSize="13"/>
+        </Border>
+        <ScrollViewer x:Name="ArchiveScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl x:Name="ArchiveList">
+            <ItemsControl.ItemTemplate><DataTemplate>
+              <Border Background="{StaticResource GlassCard}" BorderBrush="{StaticResource Hairline}" BorderThickness="1" Padding="9,6" Margin="0,0,0,4" CornerRadius="10">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Content="Reopen" Padding="10,1" Height="26" Margin="6,0,0,0"
+                          FontSize="11.5" Click="ReopenTask_Click" AutomationProperties.Name="{Binding Title, StringFormat=Reopen {0}}" ToolTip="Mark incomplete and return to Tasks"/>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding CompletedAt.LocalDateTime, StringFormat='Done · {0:dd MMM yyyy · HH:mm}'}" FontSize="10.5" Foreground="{StaticResource Muted}"/>
+                  </StackPanel>
+                </DockPanel>
+              </Border>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
       </Grid>
       <local:HabitView x:Name="HabitPanel" Grid.Row="1" Visibility="Collapsed"/>
       <local:TaskCalendarView x:Name="TaskPlanner" Visibility="Collapsed" Grid.Row="1"/>

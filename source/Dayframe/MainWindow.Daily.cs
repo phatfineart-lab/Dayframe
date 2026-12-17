@@ -19,6 +19,18 @@ public sealed class ChecklistTask
     public TaskTimeRange? Schedule { get; set; }
     public DateTime ProgressDate { get; set; } = DateTime.Today;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? CompletedAt { get; set; }
+
+    // Archive membership is derived, so closing the widget cannot stop the countdown.
+    public bool IsArchived(DateTimeOffset now) =>
+        Complete && CompletedAt is { } at && now - at >= TimeSpan.FromDays(3);
+
+    internal void SetTaskProgress(int count, DateTimeOffset now)
+    {
+        Count = Math.Clamp(count, 0, Target);
+        CompletedAt = Complete ? CompletedAt ?? now : null;
+    }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HabitHistory? Habit { get; set; }
     public TaskPriority Priority { get; set; }
     /// <summary>The colour the user gave this task, as #RRGGBB, or null to leave the chip to the
@@ -59,6 +71,7 @@ public partial class MainWindow
     private DateTime DailyDisplayDate => _state.DailyTasks.FirstOrDefault() is { Habit: not null } first
         ? first.ProgressDate.Date : DailyClock().Date;
     private ChecklistTask? _editingDaily;
+    private bool _editingOneTime;
     private DateTime _dailyViewDate;
     private bool _syncingPreferences;
     private sealed record IntervalChoice(int Seconds, string Label);
@@ -142,18 +155,19 @@ public partial class MainWindow
         HabitPanel.Visibility = habits ? Visibility.Visible : Visibility.Collapsed;
         HabitPeriodButton.Visibility = habits && _state.DailyTasks.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         HabitPeriodButton.Content = HabitPanel.IsMonth ? "Last 7 days   ›" : "Month   ›";
-        DailyNew.Visibility = habits ? Visibility.Collapsed : Visibility.Visible;
+        DailyNew.Visibility = habits || _archiveOpen ? Visibility.Collapsed : Visibility.Visible;
         if (!IsOneTimeList) TaskListBody.Visibility = DailySummary.Visibility = habits ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void RefreshDaily()
     {
         _dailyViewDate = DailyDisplayDate;
-        var tasks = CurrentTasks;
+        var tasks = IsOneTimeList ? VisibleTasks(TaskClock()) : _state.DailyTasks;
         DailyList.ItemsSource = tasks;
         DailyList.Items.Refresh();
         TaskPageTitle.Text = IsOneTimeList ? "Tasks" : "Daily tasks";
-        RefreshTaskView();
+        RefreshTaskView(tasks);
+        RefreshTaskArchive(tasks);
         if (!IsOneTimeList && HabitsSwitch.IsChecked == true)
             HabitPanel.Show(tasks, DateOnly.FromDateTime(_dailyViewDate));
         UpdateDailyMode();
@@ -177,7 +191,10 @@ public partial class MainWindow
     private void OpenDailyForm(ChecklistTask? task, TaskTimeRange? suggested = null)
     {
         _editingDaily = task;
-        EditorDelete.Visibility = task != null && IsOneTimeList ? Visibility.Visible : Visibility.Collapsed;
+        _editingOneTime = IsOneTimeList;
+        EditorDelete.Visibility = EditorDone.Visibility = task != null && IsOneTimeList ? Visibility.Visible : Visibility.Collapsed;
+        EditorDone.IsChecked = task?.Complete == true;
+        ArchiveToggle.IsEnabled = false;
         SetScheduleEditor(task?.Schedule ?? suggested);
         TaskViewToggle.IsEnabled = false;
         TaskPlanner.IsEnabled = false;
@@ -200,6 +217,7 @@ public partial class MainWindow
         _editingDaily = null;
         DailyForm.Visibility = Visibility.Collapsed;
         DailyNew.IsEnabled = true;
+        ArchiveToggle.IsEnabled = true;
         DailySwitch.IsEnabled = true;
         TaskViewToggle.IsEnabled = true;
         TaskPlanner.IsEnabled = true;
@@ -254,7 +272,7 @@ public partial class MainWindow
             return;
         }
         var task = _editingDaily ?? new ChecklistTask();
-        var before = (task.Schedule, task.Title, task.Target, task.Priority, task.Color, task.Count, task.ProgressDate);
+        var before = (task.Schedule, task.Title, task.Target, task.Priority, task.Color, task.Count, task.CompletedAt);
         task.Schedule = schedule;
         task.Title = title;
         task.Target = goal;
@@ -262,10 +280,12 @@ public partial class MainWindow
         task.Color = _draftTaskColour;
         task.Normalize(null);
         if (_editingDaily == null) CurrentTasks.Add(task);
+        else if (task.Complete != (EditorDone.IsChecked == true))
+            task.SetTaskProgress(task.Complete ? 0 : task.Target, TaskClock());
         if (!Save())
         {
             if (_editingDaily == null) CurrentTasks.Remove(task);
-            else (task.Schedule, task.Title, task.Target, task.Priority, task.Color, task.Count, task.ProgressDate) = before;
+            else (task.Schedule, task.Title, task.Target, task.Priority, task.Color, task.Count, task.CompletedAt) = before;
             DailyError.Text = "Could not save. Try again.";
             DailyError.Visibility = Visibility.Visible;
             return;
@@ -278,22 +298,14 @@ public partial class MainWindow
     {
         var task = (ChecklistTask)((FrameworkElement)sender).DataContext;
         if (!IsOneTimeList) { IncrementDailyById(task.Id); return; }
-        task.Normalize(null);
-        var count = task.Count;
-        task.Count = Math.Min(count + 1, task.Target);
-        if (!Save()) task.Count = count;
-        RefreshDaily();
+        ChangeTaskProgress(task, task.Count + 1);
     }
 
     private void DailyCheck_Click(object sender, RoutedEventArgs e)
     {
         var task = (ChecklistTask)((FrameworkElement)sender).DataContext;
         if (!IsOneTimeList) { ToggleDailyById(task.Id); return; }
-        task.Normalize(null);
-        var count = task.Count;
-        task.Count = task.Complete ? 0 : task.Target;
-        if (!Save()) task.Count = count;
-        RefreshDaily();
+        ToggleTask(task);
     }
 
     private void EditorDelete_Click(object sender, RoutedEventArgs e)

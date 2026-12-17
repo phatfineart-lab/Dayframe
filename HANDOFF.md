@@ -1,5 +1,11 @@
 # Dayframe · Remote developer handoff
 
+## Tasks · Completion and archive
+
+**2026-12-17 08:29 +07:00** · On feature/phase-8-habit-tracker, mark done or reopen from the four-day calendar menu, unscheduled tray, editor or list. Open items precede completed items. Archive uses 72 elapsed hours from CompletedAt. Legacy completed tasks get a grace period starting on first load. Reopening keeps the schedule and clears the timestamp. Daily remains independent.
+
+Windows Release and all four isolated DayframeSmoke suites passed. TaskArchiveChecks.cs covers the exact cutoff, ordering, backup, failed writes, reopen and the calendar controls. Art Director approved the revised 420 × 440 captures. Tests used disposable data and a simulated clock. No push or installation. Await owner approval before release.
+
 ## Phase 8 · Habit Tracker
 
 **2026-12-15 18:27 +07:00** · Windows verification complete on `feature/phase-8-habit-tracker`. Calendar markers fit six rows. Dashes distinguish untracked days from future dates. Arrow keys keep focus across months and stop at today. Release build had zero warnings or errors. Default, visual, gallery and timer-alarm suites passed on private desktops. All nine states rendered at 96, 120 and 144 DPI. Independent visual review passed after the revisions. Rendered DPI checks do not cover physical monitor changes. Next step is owner review before any push, merge or installation.

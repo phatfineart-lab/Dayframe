@@ -300,7 +300,7 @@ public partial class MainWindow
         created = task;
         error = "";
         if (_currentTab == "Tasks") RefreshDaily();
-        else if (_state.TaskCalendarMode) TaskPlanner.SetTasks(_state.OneTimeTasks);
+        else if (_state.TaskCalendarMode) TaskPlanner.SetTasks(VisibleTasks(TaskClock()));
         RefreshToday(force: true);
         return true;
     }

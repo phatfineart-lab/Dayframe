@@ -117,6 +117,21 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
     private double DayWidth => Math.Max(0, Timeline.ActualWidth - Gutter) / 4;
     public event Action<ChecklistTask>? EditRequested;
     public event Action<ChecklistTask>? DeleteRequested;
+    public event Action<ChecklistTask>? CompletionRequested;
+
+    private void TaskActions_Opened(object sender, RoutedEventArgs e)
+    {
+        var menu = (ContextMenu)sender;
+        if (menu.PlacementTarget is FrameworkElement { DataContext: ChecklistTask task })
+            ((MenuItem)menu.Items[0]).Header = task.Complete ? "Reopen task" : "Mark done";
+    }
+
+    private void CompleteCalendarTask_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = (ContextMenu)((MenuItem)sender).Parent;
+        if (menu.PlacementTarget is FrameworkElement { DataContext: ChecklistTask task })
+            CompletionRequested?.Invoke(task);
+    }
 
     private void DeleteCalendarTask_Click(object sender, RoutedEventArgs e)
     {
@@ -132,6 +147,7 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
         InitializeComponent();
         SizeTimeline();
         InitializeEventDragging();
+        IsEnabledChanged += (_, _) => RefreshTray();
         IsVisibleChanged += (_, _) =>
         {
             if (!IsVisible) { CancelEventDrag(); return; }
@@ -211,6 +227,8 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
     /// list because <see cref="DisplayRange"/> already answers with its preview.</summary>
     private void RefreshTray()
     {
+        // The editor shares this space. Preserve the expanded state for when it closes.
+        if (!IsEnabled) { TrayBar.Visibility = Visibility.Collapsed; return; }
         var waiting = _tasks.Where(task => DisplayRange(task) == null).ToList();
         TrayLabel.Text = waiting.Count == 1 ? "1 unscheduled task" : $"{waiting.Count} unscheduled tasks";
         // The bar keeps its place while a drag is running. Dragging the only unscheduled task empties
@@ -534,6 +552,10 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
                 }
                 button.Height = Math.Max(1, s.Bottom - s.Top - 1);
                 button.Width = Math.Max(1, width - 2);
+                // Leave both text bands, the resize grip and overlapping tasks clear.
+                if (s.Task.Complete && visible > 40 && button.Height >= 46 &&
+                    !cluster.Any(t => t.Lane > s.Lane && t.Top < s.Bottom && t.Bottom > s.Bottom - 19))
+                    button.DoneMarkVisibility = Visibility.Visible;
                 // Ordered by lane so the front chip is drawn last and nothing clips it.
                 double bx = Gutter + col * DayWidth + left + 1;
                 At(Timeline, button, bx, s.Top);
@@ -586,6 +608,7 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
             var task = segment.Task;
             var row = new MenuItem { Header = new TextBlock { Text = $"{task.Title}  ·  {task.Schedule!.Label}", MaxWidth = 266,
                 TextTrimming = TextTrimming.CharacterEllipsis }, ToolTip = task.Title };
+            if (task.Complete) ((TextBlock)row.Header).TextDecorations = TextDecorations.Strikethrough;
             row.Click += (_, _) => EditRequested?.Invoke(task);
             menu.Items.Add(row);
         }
@@ -615,7 +638,7 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
         public int Lane { get; set; }
     }
 
-    private Button EventButton(ChecklistTask task, DateTime day, bool showTime, bool rangeFits = true)
+    private TaskBlockButton EventButton(ChecklistTask task, DateTime day, bool showTime, bool rangeFits = true)
     {
         var r = DisplayRange(task)!;
         bool urgent = task.Priority == TaskPriority.High;
@@ -630,6 +653,7 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
             BorderBrush = ChipBrush(task, true, _byPriority), BorderThickness = new Thickness(2, 0, 0, 0), Padding = new Thickness(urgent ? 11 : 2, 0, 1, 0),
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             ToolTip = $"{task.Title}\n{r.Label}\n" + (task.Priority != TaskPriority.None ? $"{task.PriorityLabel}\n" : "") +
+                (task.Complete ? "Done · Right-click to reopen.\n" : "Right-click to mark done.\n") +
                 (r.AllDay ? "Drag to another day or onto the time grid." : "Drag to move. Drag the top or bottom edge to resize.") };
         // A block being dragged is a proposal, not a saved event: outline it all round and lift it off
         // the surface so it never looks like the committed chips beside it.
@@ -639,8 +663,8 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
             button.BorderThickness = new Thickness(2);
             button.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 7, ShadowDepth = 2, Opacity = 0.35, Color = Colors.Black };
         }
-        AutomationProperties.SetName(button, task.Priority == TaskPriority.None
-            ? $"{task.Title}, {r.Label}" : $"{task.Title}, {r.Label}, {task.PriorityLabel}");
+        AutomationProperties.SetName(button, $"{task.Title}, {r.Label}" +
+            (task.Priority == TaskPriority.None ? "" : $", {task.PriorityLabel}") + (task.Complete ? ", done" : ""));
         button.PreviewMouseLeftButtonDown += EventBlock_Down;
         button.MouseMove += EventBlock_Hover;
         button.Click += (_, _) => EditRequested?.Invoke(task);

@@ -181,6 +181,7 @@ internal static partial class VisualReview
                 finally { reopened.Close(); }
                 await Shot(window, output, "one-time-tasks");
                 await CheckFourDays(window, live, store, output);
+                await CheckTaskArchive(window, live, store, output);
                 await CheckMusic(window, live, store, output);
                 window.Width = 420; window.Height = 440;
                 window.SelectPage("Settings");
@@ -432,7 +433,7 @@ internal static partial class VisualReview
         var menu = victim.ContextMenu;
         menu.PlacementTarget = victim;
         menu.IsOpen = true;
-        var remove = (MenuItem)menu.Items[0];
+        var remove = menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "Delete task…"));
         await AnswerDelete(window, () => remove.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)), true);
         menu.IsOpen = false;
         if (Blocks("Review").Length != 0 || store.Load().OneTimeTasks.Any(t => t.Title == "Review"))

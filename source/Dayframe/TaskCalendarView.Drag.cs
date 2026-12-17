@@ -13,6 +13,7 @@ public sealed class TaskBlockButton : System.Windows.Controls.Button
     public DateTime Day { get; init; }
     public bool CanResizeStart { get; init; }
     public bool CanResizeEnd { get; init; }
+    public Visibility DoneMarkVisibility { get; set; } = Visibility.Collapsed;
 }
 
 public partial class TaskCalendarView
