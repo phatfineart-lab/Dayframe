@@ -289,6 +289,7 @@ internal static partial class VisualReview
                 await Phase7Checks.Ui(window, store, output);
                 await Phase8Ui.Run(window, store, output);
                 Phase8Checks.Restore(window, store, live);
+                await CheckActivityLog(window, live, store, output);
                 var quote = new QuoteEditorWindow("Make room for what matters.", "A thought for today") { Owner = window, ShowActivated = false };
                 quote.Show(); await Shot(quote, output, "13-quote-editor"); quote.Close();
             }

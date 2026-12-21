@@ -28,9 +28,19 @@ public partial class MainWindow
         };
         TaskPlanner.DeleteRequested += DeleteTask;
         TaskPlanner.CompletionRequested += ToggleTask;
-        TaskPlanner.EditRequested += task => OpenDailyForm(task);
+        TaskPlanner.EditRequested += task =>
+        {
+            if (task.Activity is { } entry) OpenActivity(entry.Start, entry, false);
+            else OpenDailyForm(task);
+        };
         TaskPlanner.RangeChanged += (task, range) =>
         {
+            if (task.Activity is { } entry)
+            {
+                ActivityLog.Change(_state, entry, entry with { Start = range.Start, End = range.End }, Save);
+                RefreshDaily();
+                return;
+            }
             var before = task.Schedule;
             task.Schedule = range;
             if (!Save()) task.Schedule = before;
@@ -54,7 +64,23 @@ public partial class MainWindow
         TaskPlanner.Margin = new Thickness(0, 8, 0, 0);
         TaskPlanner.Visibility = calendar ? Visibility.Visible : Visibility.Collapsed;
         TaskPlanner.ColourByPriority = _state.TaskColorByPriority;
-        if (calendar) TaskPlanner.SetTasks(tasks);
+        TaskLogButton.Visibility = calendar ? Visibility.Visible : Visibility.Collapsed;
+        if (calendar) TaskPlanner.SetTasks(tasks, _state.Activities);
+    }
+
+    private void TaskLog_Click(object sender, RoutedEventArgs e)
+    {
+        TaskTimeRange? range = null;
+        string? name = null;
+        if (DailyForm.IsVisible)
+        {
+            if (_editingDaily != null || !ReadTaskSchedule(out range)) return;
+            name = DailyName.Text;
+            CloseDailyForm();
+        }
+        var day = TaskPlanner.FirstDay;
+        if (DateTime.Today >= day && DateTime.Today < day.AddDays(4)) day = DateTime.Today;
+        OpenActivity(range?.Start ?? day, null, false, range, name);
     }
 
     private void TaskViewToggle_Click(object sender, RoutedEventArgs e)

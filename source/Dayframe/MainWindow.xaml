@@ -752,6 +752,7 @@
         <DockPanel x:Name="DailyHeader">
           <Button x:Name="HabitPeriodButton" DockPanel.Dock="Right" Style="{StaticResource FlatButton}" Height="26" FontWeight="SemiBold" FontSize="11.5" Padding="10,0" Visibility="Collapsed"/>
           <Button x:Name="DailyNew" DockPanel.Dock="Right" Style="{StaticResource GoldButton}" Content="+ Add" Height="28" Padding="10,2" Click="DailyNew_Click"/>
+          <Button x:Name="TaskLogButton" DockPanel.Dock="Right" Visibility="Collapsed" Content="+ Log" Style="{StaticResource FlatButton}" Height="33" Padding="9,2" Margin="0,0,5,0" Click="TaskLog_Click" ToolTip="Log an activity without creating a task"/>
           <Button x:Name="ArchiveToggle" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource FlatButton}" Content="Archive" Height="33" Padding="9,2" Margin="0,0,5,0" Click="ArchiveToggle_Click"/>
           <Button x:Name="TaskViewToggle" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource FlatButton}" Height="28" Margin="0,0,5,0" Padding="8,2" Click="TaskViewToggle_Click" Content="Calendar"/>
           <Border x:Name="DailySwitch" DockPanel.Dock="Left" Background="#7AFFFFFF" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1" CornerRadius="12" Padding="3">
@@ -967,6 +968,7 @@
       </Grid>
     </Border>
     <local:LibraryView x:Name="GalleryPage" Grid.Column="1" Margin="14,54,14,11" Visibility="Collapsed"/>
+    <local:ActivityView x:Name="ActivityPage" Grid.Column="1" Margin="14,54,14,12" Visibility="Collapsed"/>
     <ContentControl x:Name="ReminderHost" Grid.Column="1" Margin="0,54,0,0" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
     <Border x:Name="TimerAlarmBanner" Grid.Column="1" Panel.ZIndex="20" Visibility="Collapsed"
             VerticalAlignment="Bottom" Margin="12,0,12,14" Padding="12" CornerRadius="12"

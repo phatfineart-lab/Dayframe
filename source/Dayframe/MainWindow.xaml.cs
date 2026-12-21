@@ -1054,6 +1054,11 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.System && Keyboard.Modifiers == ModifierKeys.Alt && ResolveAltTab(e.SystemKey) is { } altPage)
         { SelectPage(altPage); e.Handled = true; return; }
+        if (ActivityPage.IsVisible)
+        {
+            if (e.Key == Key.Escape) { ActivityPage.Back(); e.Handled = true; }
+            return;
+        }
         if (_currentTab == "Library")
         {
             if (e.Key == Key.Escape) { GalleryPage.GoBack(); e.Handled = true; }

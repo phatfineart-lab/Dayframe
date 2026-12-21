@@ -2,6 +2,10 @@
 
 ## Activity Log
 
+**2026-12-21 10:24 +07:00** · Activity Log is ready for owner review on feature/activity-log. Calendar and the four-day Tasks planner offer + Log with quick names, recent names, time presets, optional feeling and editable intervals. Teal entries stay out of task lists, Today, reminders and archives. Calendar → Stats groups names ignoring case and shows sessions, with minutes clipped to the month. Overlapping activities count independently. All times use local wall-clock minutes.
+
+The Windows Release build was clean. Default, visual, gallery and timer-alarm DayframeSmoke suites passed with disposable data on private desktops. ActivityUi checks failed saves, edits, overnight logs, simulated moving and resizing, monthly drill-down and confirmed deletion. Art Director approved all seven revised 420 × 440 captures. Physical pointer capture was not exercised. No push or deployment. Back up the app and real library before an approved release.
+
 **2026-12-21 10:15 +07:00** · On feature/activity-log from 429712d, activity entries use local wall-clock intervals and an optional feeling. The archive and task lists remain separate. Windows Release and isolated default smoke passed, including year boundaries, import, edits and failed writes. Next, connect both calendars. The existing .NET date types and atomic library save cover the required minute precision. Timewarrior (MIT) would add a separate native CLI and database. Noda Time (Apache 2.0) would add a package for time zone features outside this local log.
 
 ## Tasks · Completion and archive

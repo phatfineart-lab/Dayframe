@@ -11,6 +11,8 @@ public enum TaskPriority { None, Low, Medium, High }
 
 public sealed class ChecklistTask
 {
+    // Display-only adapter in the four-day planner. Never persisted as a task.
+    [JsonIgnore] internal ActivityEntry? Activity { get; init; }
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Title { get; set; } = "";
     public int Target { get; set; } = 1;
@@ -195,6 +197,7 @@ public partial class MainWindow
         EditorDelete.Visibility = EditorDone.Visibility = task != null && IsOneTimeList ? Visibility.Visible : Visibility.Collapsed;
         EditorDone.IsChecked = task?.Complete == true;
         ArchiveToggle.IsEnabled = false;
+        TaskLogButton.IsEnabled = task == null;
         SetScheduleEditor(task?.Schedule ?? suggested);
         TaskViewToggle.IsEnabled = false;
         TaskPlanner.IsEnabled = false;
@@ -217,7 +220,7 @@ public partial class MainWindow
         _editingDaily = null;
         DailyForm.Visibility = Visibility.Collapsed;
         DailyNew.IsEnabled = true;
-        ArchiveToggle.IsEnabled = true;
+        ArchiveToggle.IsEnabled = TaskLogButton.IsEnabled = true;
         DailySwitch.IsEnabled = true;
         TaskViewToggle.IsEnabled = true;
         TaskPlanner.IsEnabled = true;

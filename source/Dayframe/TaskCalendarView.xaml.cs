@@ -147,6 +147,12 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
         InitializeComponent();
         SizeTimeline();
         InitializeEventDragging();
+        HoursScroll.ScrollChanged += (_, e) =>
+        {
+            if (e.VerticalChange == 0) return;
+            foreach (var block in Timeline.Children.OfType<TaskBlockButton>())
+                FollowActivityLabel(block);
+        };
         IsEnabledChanged += (_, _) => RefreshTray();
         IsVisibleChanged += (_, _) =>
         {
@@ -167,9 +173,13 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
         return brush;
     }
 
-    public void SetTasks(IReadOnlyList<ChecklistTask> tasks)
+    public void SetTasks(IReadOnlyList<ChecklistTask> tasks, IReadOnlyList<ActivityEntry>? activities = null)
     {
-        _tasks = tasks;
+        _tasks = activities == null || activities.Count == 0 ? tasks : tasks.Concat(activities.Select(x => new ChecklistTask
+        {
+            Id = "activity:" + x.Id, Title = x.Name, Activity = x,
+            Schedule = new TaskTimeRange { Start = x.Start, End = x.End }
+        })).ToList();
         _inkBoxes.Clear();
         RefreshTray();
         // An edit can change a row's title or priority while the tray itself holds the same tasks,
@@ -186,6 +196,7 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
         // A colour the user picked wins over both. The priority option decides the chips they have
         // not coloured themselves; it is a default for the rest of the board, not an override of a
         // choice they made task by task.
+        if (task.Activity != null) return edge ? Brushes.Teal : Brushes.PaleTurquoise;
         if (TaskPalette.Resolve(task.Color) is { } chosen) return edge ? chosen.Edge : chosen.Fill;
         if (byPriority)
         {
@@ -559,6 +570,11 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
                 // Ordered by lane so the front chip is drawn last and nothing clips it.
                 double bx = Gutter + col * DayWidth + left + 1;
                 At(Timeline, button, bx, s.Top);
+                if (s.Task.Activity != null && cluster.Count == 1 && button.Height >= 32 && button.Content is StackPanel label)
+                {
+                    label.RenderTransform = new TranslateTransform();
+                    FollowActivityLabel(button);
+                }
             }
         }
         for (var i = firstElement; i < Timeline.Children.Count; ++i)
@@ -586,6 +602,16 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
         // rounded up past the air above the ink pushes the accents through the chip's own top edge.
         // Rounding the ask up and the room down keeps the result inside both bounds.
         return Math.Max(0, Math.Min(Math.Floor(ink.Top), Math.Ceiling(ink.Bottom + TitleGap - band)));
+    }
+
+    // Keep long, unobstructed logs like overnight sleep identifiable when their start scrolls away.
+    private void FollowActivityLabel(TaskBlockButton block)
+    {
+        if (block.Content is not StackPanel { RenderTransform: TranslateTransform offset } label) return;
+        var y = HoursScroll.VerticalOffset - Canvas.GetTop(block);
+        offset.Y = Math.Clamp(y, 0, block.Height - 17);
+        if (label.Children.Count > 1)
+            label.Children[1].Visibility = block.Height - offset.Y >= 30 ? Visibility.Visible : Visibility.Hidden;
     }
 
     private void Fold_Click(object sender, RoutedEventArgs e)
@@ -665,6 +691,12 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
         }
         AutomationProperties.SetName(button, $"{task.Title}, {r.Label}" +
             (task.Priority == TaskPriority.None ? "" : $", {task.PriorityLabel}") + (task.Complete ? ", done" : ""));
+        if (task.Activity is { } activity)
+        {
+            button.ContextMenu = null;
+            button.ToolTip = $"Activity · {activity.Name}\n{r.Label}" + (activity.Feeling == null ? "" : $" · {activity.Feeling}") + "\nClick to edit. Drag to move or resize.";
+            AutomationProperties.SetName(button, button.ToolTip.ToString());
+        }
         button.PreviewMouseLeftButtonDown += EventBlock_Down;
         button.MouseMove += EventBlock_Hover;
         button.Click += (_, _) => EditRequested?.Invoke(task);

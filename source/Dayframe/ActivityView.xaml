@@ -1,0 +1,114 @@
+<UserControl x:Class="Dayframe.ActivityView"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  FontFamily="Segoe UI" FontSize="12" Foreground="{StaticResource Cream}">
+  <UserControl.Resources>
+    <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+      <Setter Property="FontSize" Value="11.5"/><Setter Property="Height" Value="27"/>
+      <Setter Property="Padding" Value="7,0"/><Setter Property="Margin" Value="2,0"/>
+    </Style>
+    <Style x:Key="Field" TargetType="TextBox" BasedOn="{StaticResource InputBox}">
+      <Setter Property="FontSize" Value="13"/><Setter Property="Padding" Value="8,0"/>
+      <Setter Property="Height" Value="32"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Caption" TargetType="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="11.5"/><Setter Property="Foreground" Value="{StaticResource SoftCream}"/>
+    </Style>
+    <Style TargetType="ScrollBar" BasedOn="{StaticResource DarkScrollBar}"/>
+  </UserControl.Resources>
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+    <DockPanel>
+      <Button x:Name="BackButton" DockPanel.Dock="Left" Content="‹" FontSize="21" Width="30" Height="30"
+              Style="{StaticResource FlatButton}" Padding="0" Click="Back_Click" ToolTip="Back" AutomationProperties.Name="Back"/>
+      <Button x:Name="ReportButton" DockPanel.Dock="Right" Content="+ Log" Style="{StaticResource Chip}" Height="30"
+              Click="Report_Click" ToolTip="Log an activity"/>
+      <Button x:Name="Recent" Content="Recent ▾" DockPanel.Dock="Right" Style="{StaticResource Chip}" Height="30"
+              Click="Recent_Click" AutomationProperties.Name="Reuse an activity name"/>
+      <TextBlock x:Name="Heading" Margin="9,0" Style="{StaticResource WidgetHeading}" VerticalAlignment="Center"
+                 Foreground="{StaticResource Cream}" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+    <Grid x:Name="Editor" Grid.Row="1" Margin="0,7,0,0">
+      <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="36"/></Grid.RowDefinitions>
+      <ScrollViewer x:Name="EditorScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+          <Border Style="{StaticResource IrisPanel}" Padding="10,7">
+            <StackPanel>
+              <TextBlock Text="What did you do?" Style="{StaticResource Caption}"/>
+              <TextBox x:Name="ActivityName" Style="{StaticResource Field}" MaxLength="90" Margin="0,5,0,6" AutomationProperties.Name="Activity name"/>
+              <UniformGrid Columns="3" Margin="-2,0">
+                <Button x:Name="ScrollPreset" Style="{StaticResource Chip}" Content="Doomscrolling" Padding="2,0" Click="Name_Click"/>
+                <Button x:Name="WorkoutPreset" Style="{StaticResource Chip}" Content="Workout" Click="Name_Click"/>
+                <Button x:Name="SleepPreset" Style="{StaticResource Chip}" Content="Sleep" Click="Name_Click"/>
+              </UniformGrid>
+            </StackPanel>
+          </Border>
+          <Border Style="{StaticResource IrisPanel}" Padding="10,6" Margin="0,6,0,0">
+            <StackPanel>
+              <DockPanel>
+                <Button x:Name="NowButton" DockPanel.Dock="Right" Style="{StaticResource Chip}" Content="End now" Click="Now_Click" Height="23"/>
+                <Button x:Name="Yesterday" DockPanel.Dock="Right" Style="{StaticResource Chip}" Content="Yesterday" Click="Yesterday_Click" Height="23"/>
+                <TextBlock x:Name="DurationLabel" Style="{StaticResource Caption}" FontWeight="Bold"/>
+              </DockPanel>
+              <UniformGrid Columns="4" Margin="-2,6,-2,1">
+                <Button x:Name="Quarter" Style="{StaticResource Chip}" Content="15 min" Tag="15" Click="Duration_Click"/>
+                <Button x:Name="Half" Style="{StaticResource Chip}" Content="30 min" Tag="30" Click="Duration_Click"/>
+                <Button x:Name="Hour" Style="{StaticResource Chip}" Content="1 hour" Tag="60" Click="Duration_Click"/>
+                <Button x:Name="Night" Style="{StaticResource Chip}" Content="8 hours" Tag="480" Click="Duration_Click"/>
+              </UniformGrid>
+              <Grid Margin="0,5,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="39"/><ColumnDefinition/><ColumnDefinition Width="77"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="34"/></Grid.RowDefinitions>
+                <TextBlock Text="Start" Style="{StaticResource Caption}"/>
+                <DatePicker x:Name="FromDate" Grid.Column="1" Height="31" Style="{StaticResource GlassDatePicker}" SelectedDateChanged="Date_Changed" AutomationProperties.Name="Activity start date"/>
+                <TextBox x:Name="FromTime" Grid.Column="2" Style="{StaticResource Field}" Margin="5,0,0,0" TextAlignment="Center" TextChanged="Time_Changed" AutomationProperties.Name="Start time HH:mm"/>
+                <TextBlock Grid.Row="1" Text="End" Style="{StaticResource Caption}"/>
+                <DatePicker x:Name="ToDate" Grid.Row="1" Grid.Column="1" Height="31" Style="{StaticResource GlassDatePicker}" SelectedDateChanged="Date_Changed" AutomationProperties.Name="Activity end date"/>
+                <TextBox x:Name="ToTime" Grid.Row="1" Grid.Column="2" Style="{StaticResource Field}" Margin="5,0,0,0" TextAlignment="Center" TextChanged="Time_Changed" AutomationProperties.Name="End time HH:mm"/>
+              </Grid>
+            </StackPanel>
+          </Border>
+          <DockPanel Margin="2,7,0,1">
+            <TextBlock Text="Feeling" Style="{StaticResource Caption}" Margin="0,0,8,0"/>
+            <UniformGrid Columns="4">
+              <RadioButton x:Name="None" Style="{StaticResource PageSegment}" Content="Skip" ToolTip="No feeling recorded"/>
+              <RadioButton x:Name="Good" Style="{StaticResource PageSegment}" Content="Good"/>
+              <RadioButton x:Name="Neutral" Style="{StaticResource PageSegment}" Content="Neutral"/>
+              <RadioButton x:Name="Bad" Style="{StaticResource PageSegment}" Content="Bad"/>
+            </UniformGrid>
+          </DockPanel>
+        </StackPanel>
+      </ScrollViewer>
+      <TextBlock Grid.Row="1" x:Name="Error" Foreground="{StaticResource ErrorText}" FontSize="11.5" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger></Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+      <DockPanel Grid.Row="2" VerticalAlignment="Bottom">
+        <Button x:Name="DeleteEntry" Style="{StaticResource DangerButton}" Content="Delete…" Height="31" Click="Delete_Click" Padding="10,1" Margin="0,0,7,0"/>
+        <Button x:Name="SaveEntry" Style="{StaticResource GoldButton}" Height="31" Click="Save_Click" Padding="10,1"/>
+      </DockPanel>
+    </Grid>
+    <Grid x:Name="Report" Grid.Row="1" Margin="0,7,0,0" Visibility="Collapsed">
+      <Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <DockPanel>
+        <Button x:Name="Previous" DockPanel.Dock="Left" Style="{StaticResource Chip}" Content="‹" FontSize="18" Width="31" Click="Month_Click" AutomationProperties.Name="Previous month"/>
+        <Button x:Name="Next" DockPanel.Dock="Right" Style="{StaticResource Chip}" Content="›" FontSize="18" Width="31" Click="Month_Click" AutomationProperties.Name="Next month"/>
+        <Button x:Name="MonthTitle" Style="{StaticResource Chip}" FontWeight="Bold" FontSize="13" Margin="6,0" Click="Month_Click" ToolTip="Current month"/>
+      </DockPanel>
+      <Border Grid.Row="1" Style="{StaticResource IrisPanel}" Padding="13,9" Margin="0,8">
+        <DockPanel>
+          <TextBlock x:Name="Total" DockPanel.Dock="Right" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <StackPanel><TextBlock x:Name="ReportTitle" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="SessionCount" Style="{StaticResource Caption}" Margin="0,2,0,0"/></StackPanel>
+        </DockPanel>
+      </Border>
+      <ScrollViewer x:Name="ReportScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="Rows"/>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</UserControl>

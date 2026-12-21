@@ -125,6 +125,7 @@ public partial class TaskCalendarView
         if (p.X < Gutter || p.X >= Timeline.ActualWidth || DayWidth <= 0) return null;
         var day = FirstDay.AddDays(Math.Clamp((int)((p.X - Gutter) / DayWidth), 0, 3));
         bool allDay = new Rect(AllDayScroll.RenderSize).Contains(TranslatePoint(point, AllDayScroll));
+        if (allDay && drag.Task.Activity != null) return null;
         if (!allDay && !new Rect(HoursScroll.RenderSize).Contains(TranslatePoint(point, HoursScroll))) return null;
         if (drag.Original is not { } original || drag.Source is not { } source)
         {

@@ -75,6 +75,13 @@ public partial class MainWindow
             }
         };
         ReminderHost.Content = _reminderWorkspace;
+        _reminderWorkspace.ActivityRequested += (day, entry, stats) => OpenActivity(day, entry, stats);
+        ActivityPage.Initialize(_state, SaveQuiet);
+        ActivityPage.Closed += day =>
+        {
+            if (_currentTab == "Calendar" && day.HasValue) _reminderWorkspace.SelectDay(day.Value);
+            SelectPage(_currentTab);
+        };
         _reminderTick.Tick += (_, _) => TickReminders();
         _reminderTick.Start();
         KeepWorkspaceOnScreen();
@@ -82,9 +89,17 @@ public partial class MainWindow
         TickReminders();
     }
 
+    private void OpenActivity(DateTime day, ActivityEntry? entry, bool stats, TaskTimeRange? range = null, string? name = null)
+    {
+        DailyPage.Visibility = ReminderHost.Visibility = Visibility.Collapsed;
+        ActivityPage.Visibility = Visibility.Visible;
+        ActivityPage.Open(day, entry, stats, range, name);
+    }
+
     public void SelectPage(string page)
     {
         if (page is not ("Today" or "Image" or "Music" or "Focus" or "Reminder" or "Calendar" or "Daily" or "Tasks" or "Settings" or "Library")) page = "Image";
+        ActivityPage.Visibility = Visibility.Collapsed;
         var image = page == "Image";
         var previous = _currentTab;
         if (page is "Daily" or "Today") NormalizeDailyForToday();

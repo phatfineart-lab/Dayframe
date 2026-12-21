@@ -52,6 +52,10 @@
     <Button x:Name="SearchToggle" HorizontalAlignment="Right" Style="{StaticResource FlatButton}" Width="42" Height="32" Padding="0" Margin="0,0,7,0" Click="SearchToggle_Click" AutomationProperties.Name="Search reminders" ToolTip="Search reminders (Ctrl+F)">
      <Path Stroke="{StaticResource Cream}" StrokeThickness="1.6" StrokeEndLineCap="Round" Data="M7,1 A6,6 0 1 1 6.99,1 M11,11 L17,17" Width="18" Height="18"/>
     </Button>
+    <StackPanel x:Name="ActivityActions" Orientation="Horizontal" HorizontalAlignment="Right" Visibility="Collapsed">
+     <Button x:Name="ActivityStats" Content="Stats" Style="{StaticResource FlatButton}" Height="32" Padding="10,2" Margin="0,0,5,0" ToolTip="Monthly activity totals"/>
+     <Button x:Name="LogActivity" Content="+ Log" Style="{StaticResource FlatButton}" Background="#B4EFED" FontWeight="SemiBold" Height="32" Padding="10,2" Margin="0,0,5,0" ToolTip="Log an activity on the selected day"/>
+    </StackPanel>
     <Button x:Name="AddButton" Grid.Column="1" Content="+ Add" Style="{StaticResource GoldButton}" Background="{DynamicResource IrisSelection}" Click="Add_Click" Height="34" Padding="12,5" FontSize="13" ToolTip="Add a reminder"/>
    </Grid>
    
@@ -114,7 +118,7 @@
      <UniformGrid Columns="7" Margin="0,0,0,7"><TextBlock Text="M" TextAlignment="Center"/><TextBlock Text="T" TextAlignment="Center"/><TextBlock Text="W" TextAlignment="Center"/><TextBlock Text="T" TextAlignment="Center"/><TextBlock Text="F" TextAlignment="Center"/><TextBlock Text="S" TextAlignment="Center"/><TextBlock Text="S" TextAlignment="Center"/></UniformGrid>
      <UniformGrid x:Name="CalendarDays" Columns="7" Rows="6"/>
      </StackPanel></Border>
-    <Border Background="{StaticResource CalendarLens}" BorderBrush="{StaticResource CalendarEdge}" BorderThickness="1.5" CornerRadius="16" Padding="10" Margin="0,8,0,0"><StackPanel x:Name="DayAgenda"/></Border>
+    <Border Background="{StaticResource CalendarLens}" BorderBrush="{StaticResource CalendarEdge}" BorderThickness="1.5" CornerRadius="16" Padding="10,7" Margin="0,6,0,0"><StackPanel x:Name="DayAgenda"/></Border>
     </StackPanel></ScrollViewer>
    </Grid>
   </Grid>

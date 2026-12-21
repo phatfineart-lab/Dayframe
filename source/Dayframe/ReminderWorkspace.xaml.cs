@@ -19,12 +19,21 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
     private DateTime _month = new(DateTime.Today.Year, DateTime.Today.Month, 1);
     private DateTime _selectedDate = DateTime.Today;
     public event Action? Changed;
+    internal event Action<DateTime, ActivityEntry?, bool>? ActivityRequested;
+
+    internal void SelectDay(DateTime day)
+    {
+        _selectedDate = day.Date;
+        _month = ActivityLog.MonthStart(day);
+    }
 
     public ReminderWorkspace(AppState state, Action save)
     {
         _state = state;
         _save = save;
         InitializeComponent();
+        LogActivity.Click += (_, _) => ActivityRequested?.Invoke(_selectedDate, null, false);
+        ActivityStats.Click += (_, _) => ActivityRequested?.Invoke(_month, null, true);
         SizeChanged += (_, _) =>
         {
             var compact = ActualHeight < 520;
@@ -47,6 +56,9 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
     public void ShowCalendar(bool calendar)
     {
         _calendarMode = calendar;
+        ActivityActions.Visibility = calendar ? Visibility.Visible : Visibility.Collapsed;
+        AddButton.Content = calendar ? "+ Reminder" : "+ Add";
+        AddButton.Padding = calendar ? new Thickness(9, 2, 9, 2) : new Thickness(12, 5, 12, 5);
         var subscriptions = !calendar && _state.ReminderPage == "Subscriptions";
         SearchToggle.Visibility = calendar || subscriptions ? Visibility.Collapsed : Visibility.Visible;
         PageTitle.Foreground = Color(calendar ? "HeadingWhite" : "Cream");
@@ -329,8 +341,8 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
     private void Add_Click(object sender, RoutedEventArgs e) => Edit(null, SubscriptionPage.Visibility == Visibility.Visible ? ReminderKind.Subscription : ReminderKind.Other);
     private void Filter_Click(object sender, RoutedEventArgs e) { _filter = (string)((Button)sender).Tag; Refresh(); }
     private void Search_Changed(object sender, TextChangedEventArgs e) { if (IsInitialized) Refresh(); }
-    private void PreviousMonth_Click(object sender, RoutedEventArgs e) { if (_month.Year > 1900) _month = _month.AddMonths(-1); RenderCalendar(); }
-    private void NextMonth_Click(object sender, RoutedEventArgs e) { if (_month.Year < 9998) _month = _month.AddMonths(1); RenderCalendar(); }
+    private void PreviousMonth_Click(object sender, RoutedEventArgs e) { if (_month.Year > 1900) SelectDay(_month.AddMonths(-1)); RenderCalendar(); }
+    private void NextMonth_Click(object sender, RoutedEventArgs e) { if (_month.Year < 9998) SelectDay(_month.AddMonths(1)); RenderCalendar(); }
     private void Today_Click(object sender, RoutedEventArgs e) { _selectedDate = DateTime.Today; _month = new(_selectedDate.Year, _selectedDate.Month, 1); RenderCalendar(); }
 
     private void RenderCalendar()
@@ -340,6 +352,7 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
         CalendarDays.Children.Clear();
         var start = _month.AddDays(-(((int)_month.DayOfWeek + 6) % 7));
         var events = _state.Reminders.SelectMany(i => ReminderSchedule.InRange(i, start, start.AddDays(42))).ToList();
+        var activities = _state.Activities.Where(x => x.Intersects(start, start.AddDays(42))).ToArray();
         var compact = ActualHeight < 630;
         var today = DateTime.Today;
         for (var i = 0; i < 42; i++)
@@ -364,14 +377,42 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
                 button.ToolTip = $"{label}\n{button.ToolTip}";
                 if (day == _selectedDate.Date) button.BorderThickness = new Thickness(2);
             }
-            AutomationProperties.SetName(button, $"{day:D}, {entries.Count} reminders {label}".TrimEnd());
+            var logs = activities.Where(x => x.Intersects(day, day.AddDays(1))).ToArray();
+            var accessible = $"{day:D}, {entries.Count} reminders {label}".TrimEnd();
+            if (logs.Length > 0)
+            {
+                var markers = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+                var existing = text.Children[1];
+                text.Children.RemoveAt(1);
+                if (entries.Count > 0) markers.Children.Add(existing);
+                markers.Children.Add(new Border { Width = 11, Height = 4, CornerRadius = new CornerRadius(2),
+                    Margin = new Thickness(2, 1, 2, 1), Background = stage >= RenewalStage.Due ? Brushes.White : Brushes.Teal });
+                text.Children.Add(markers);
+                accessible += $", {logs.Length} logged";
+                button.ToolTip += "\n" + string.Join("\n", logs.Select(x => $"{x.Name} · {ActivityLog.Duration(x.MinutesIn(day, day.AddDays(1)))}"));
+            }
+            AutomationProperties.SetName(button, accessible);
             button.Click += (_, _) => { _selectedDate = day; RenderCalendar(); };
             CalendarDays.Children.Add(button);
         }
         DayAgenda.Children.Clear();
         DayAgenda.Children.Add(Text(_selectedDate.ToString("dddd, dd MMMM"), 16));
         var agenda = _state.Reminders.SelectMany(i => ReminderSchedule.InRange(i, _selectedDate.Date, _selectedDate.Date.AddDays(1))).OrderBy(e => e.At).ToList();
-        if (agenda.Count == 0) DayAgenda.Children.Add(Text("A little breathing room. No reminders scheduled.", 12, "Muted"));
+        var logged = _state.Activities.Where(x => x.Intersects(_selectedDate, _selectedDate.AddDays(1))).OrderBy(x => x.Start).ToArray();
+        foreach (var item in logged)
+        {
+            var duration = ActivityLog.Duration(item.MinutesIn(_selectedDate, _selectedDate.AddDays(1)));
+            var from = item.Start.Date < _selectedDate ? "00:00" : item.Start.ToString("HH:mm");
+            var to = item.End.Date > _selectedDate ? "24:00" : item.End.ToString("HH:mm");
+            var caption = $"{from}–{to}  ·  {item.Name}  ·  {duration}";
+            var action = ActionButton(caption, () => ActivityRequested?.Invoke(_selectedDate, item, false));
+            action.Background = Brushes.PaleTurquoise;
+            action.Content = new TextBlock { Text = caption, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+            action.ToolTip = $"Edit activity · {caption}" + (item.Feeling == null ? "" : $" · {item.Feeling}");
+            AutomationProperties.SetName(action, action.ToolTip.ToString());
+            DayAgenda.Children.Add(action);
+        }
+        if (agenda.Count == 0 && logged.Length == 0) DayAgenda.Children.Add(Text("A little breathing room. No reminders scheduled.", 12, "Muted"));
         foreach (var entry in agenda)
         {
             var caption = $"{entry.At:HH:mm}  ·  {entry.Label}";
@@ -382,7 +423,7 @@ public partial class ReminderWorkspace : System.Windows.Controls.UserControl
             action.HorizontalContentAlignment = System.Windows.HorizontalAlignment.Left;
             DayAgenda.Children.Add(action);
         }
-        DayAgenda.Children.Add(ActionButton("+ Add for this day", () => Edit(null), "GoldButton"));
+        DayAgenda.Children.Add(ActionButton("+ Reminder for this day", () => Edit(null), "GoldButton"));
     }
 
     private static (string Label, string Fill) RenewalAppearance(RenewalStage stage) => stage switch
