@@ -1,5 +1,9 @@
 # Dayframe · Remote developer handoff
 
+## Activity Log
+
+**2026-12-21 10:15 +07:00** · On feature/activity-log from 429712d, activity entries use local wall-clock intervals and an optional feeling. The archive and task lists remain separate. Windows Release and isolated default smoke passed, including year boundaries, import, edits and failed writes. Next, connect both calendars. The existing .NET date types and atomic library save cover the required minute precision. Timewarrior (MIT) would add a separate native CLI and database. Noda Time (Apache 2.0) would add a package for time zone features outside this local log.
+
 ## Tasks · Completion and archive
 
 **2026-12-17 08:29 +07:00** · On feature/phase-8-habit-tracker, mark done or reopen from the four-day calendar menu, unscheduled tray, editor or list. Open items precede completed items. Archive uses 72 elapsed hours from CompletedAt. Legacy completed tasks get a grace period starting on first load. Reopening keeps the schedule and clears the timestamp. Daily remains independent.

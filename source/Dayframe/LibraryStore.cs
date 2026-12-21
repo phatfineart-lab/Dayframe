@@ -32,6 +32,7 @@ public sealed class AppState
 {
     public List<ChecklistTask> DailyTasks { get; set; } = [];
     public List<ChecklistTask> OneTimeTasks { get; set; } = [];
+    public List<ActivityEntry> Activities { get; set; } = [];
     public List<Slide> Slides { get; set; } = [];
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? PhotoAlbums { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? PlayingAlbum { get; set; }
@@ -141,7 +142,7 @@ public sealed class LibraryStore
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object ||
             !root.EnumerateObject().Any(p => p.Value.ValueKind == JsonValueKind.Array &&
-                p.Name is "Slides" or "Reminders" or "Timers" or "DailyTasks" or "OneTimeTasks" or "MusicTracks"))
+                p.Name is "Slides" or "Reminders" or "Timers" or "DailyTasks" or "OneTimeTasks" or "Activities" or "MusicTracks"))
             throw new InvalidDataException("The file has no Dayframe collections.");
         foreach (var collection in new[] { "Slides", "Reminders", "Timers", "DailyTasks", "OneTimeTasks", "MusicTracks", "PomodoroPresets" })
             if (root.TryGetProperty(collection, out var items) && (items.ValueKind != JsonValueKind.Array ||
@@ -215,6 +216,9 @@ public sealed class LibraryStore
     private static AppState Deserialize(JsonElement root)
     {
         var state = root.Deserialize<AppState>(ReadOptions) ?? throw new InvalidDataException("Empty library.");
+        var activityIds = new HashSet<string>(StringComparer.Ordinal);
+        if (state.Activities == null || state.Activities.Any(x => x == null || !x.Valid() || !activityIds.Add(x.Id)))
+            throw new InvalidDataException("Damaged activity log.");
         if (root.TryGetProperty("DailyTasks", out var tasks))
         {
             if (tasks.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Damaged Daily collection.");

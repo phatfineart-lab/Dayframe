@@ -992,11 +992,12 @@ public partial class MainWindow : Window
             _state.StartWithWindows = true;
             LoadStartupSetting();
         }
-        var saved = HabitTracker.TryChange(_state.DailyTasks, today,
-            () => HabitTracker.Merge(_state.DailyTasks, restored.DailyTasks), () => LibraryChanged());
+        var saved = ActivityLog.TryReplace(_state, ActivityLog.Merge(_state, restored), () =>
+            HabitTracker.TryChange(_state.DailyTasks, today,
+                () => HabitTracker.Merge(_state.DailyTasks, restored.DailyTasks), () => LibraryChanged()));
         if (_currentTab is "Daily" or "Tasks") RefreshDaily();
         if (_currentTab == "Today") RefreshToday(force: true);
-        if (!saved) throw new IOException("Daily changes were rolled back. Retry restoring the backup.");
+        if (!saved) throw new IOException("Daily and activity changes were rolled back. Retry restoring the backup.");
         _reminderWorkspace?.Refresh();
         TickReminders();
         return added;

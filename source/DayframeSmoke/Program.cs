@@ -91,6 +91,7 @@ internal static class Program
         Phase7Checks.QaRegressions();
         Phase8Checks.Logic();
         Phase8Checks.Storage(dataDir);
+        ActivityChecks.Run(dataDir);
         TimerAlarmChecks.Logic();
         TimerPersistenceChecks.Logic();
         MusicChecks.Logic();
