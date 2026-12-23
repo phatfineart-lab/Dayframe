@@ -102,6 +102,7 @@ internal static class QuietDesktop
         if (sender is not Window window || window != args.OriginalSource) return;
         void Place()
         {
+            if (window.WindowState != WindowState.Normal) return;
             var area = SystemParameters.WorkArea;
             window.Left = Math.Max(area.Left, area.Right - window.ActualWidth - 16);
             window.Top = Math.Max(area.Top, area.Bottom - window.ActualHeight - 16);

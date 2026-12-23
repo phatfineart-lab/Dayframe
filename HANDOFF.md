@@ -1,5 +1,9 @@
 # Dayframe · Remote developer handoff
 
+## Window and task transitions
+
+**2026-12-23 09:29 +07:00** · On feature/window-task-transitions from 770b9d0, both headers toggle native maximize and restore on the current monitor. Windows Release and isolated DayframeSmoke --window passed the widget bounds, saved geometry, tab changes and tray restore checks. The test desktop stays off the input desktop. Existing WPF, Win32 and NotifyIcon cover these two small shell additions without introducing a new UI stack or a second notification host. Next, add timed task handoff notices.
+
 ## Activity Log
 
 **2026-12-21 10:24 +07:00** · Activity Log is ready for owner review on feature/activity-log. Calendar and the four-day Tasks planner offer + Log with quick names, recent names, time presets, optional feeling and editable intervals. Teal entries stay out of task lists, Today, reminders and archives. Calendar → Stats groups names ignoring case and shows sessions, with minutes clipped to the month. Overlapping activities count independently. All times use local wall-clock minutes.

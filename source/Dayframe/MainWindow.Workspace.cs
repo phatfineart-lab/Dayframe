@@ -121,7 +121,8 @@ public partial class MainWindow
         Root.Visibility = image ? Visibility.Visible : Visibility.Collapsed;
         TodayPage.Visibility = page == "Today" ? Visibility.Visible : Visibility.Collapsed;
         SidePanel.Visibility = _panelOpen ? Visibility.Visible : Visibility.Collapsed;
-        WorkspaceHeader.Visibility = WorkspaceResize.Visibility = image ? Visibility.Collapsed : Visibility.Visible;
+        WorkspaceHeader.Visibility = image ? Visibility.Collapsed : Visibility.Visible;
+        UpdateResizeGrips();
         DailyPage.Visibility = checklist ? Visibility.Visible : Visibility.Collapsed;
         SettingsHost.Visibility = page == "Settings" ? Visibility.Visible : Visibility.Collapsed;
         MusicPage.Visibility = page == "Music" ? Visibility.Visible : Visibility.Collapsed;

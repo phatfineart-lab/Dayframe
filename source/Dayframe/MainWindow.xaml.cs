@@ -54,6 +54,7 @@ public partial class MainWindow : Window
         _state = _store.Load(message => MessageBox.Show(message, "Recover Dayframe library",
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes, deferDailyRollover: true);
         _topmostGuard = new TopmostGuard(this, () => _state.AlwaysOnTop);
+        InitializeMaximize();
         _pomodoro.Clock.DeadlineArmed += SyncFocusTick;
         _timers.CollectionChanged += (_, change) =>
         {
@@ -421,8 +422,10 @@ public partial class MainWindow : Window
 
     private void ShowWidget()
     {
+        // --after-update suppresses activation on first launch. Explicit tray restore needs it for maximized WPF windows.
+        if (WindowState == WindowState.Maximized) ShowActivated = true;
         Show();
-        WindowState = WindowState.Normal;
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
         SetChromeVisible(IsMouseOver, false);
     }
@@ -1030,9 +1033,14 @@ public partial class MainWindow : Window
     private void Pin_Click(object sender, RoutedEventArgs e) { _state.AlwaysOnTop = !_state.AlwaysOnTop; SyncPreferences(); ApplySettings(); Save(); }
     private void Minimize_Click(object sender, RoutedEventArgs e) => HideWidget();
     private void Close_Click(object sender, RoutedEventArgs e) => HideWidget();
-    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) { if (e.ClickCount == 1) DragMove(); }
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 2) Maximize_Click(sender, e);
+        else if (WindowState == WindowState.Normal) DragMove();
+    }
     private void Resize_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e)
     {
+        if (WindowState != WindowState.Normal) return;
         Width = Math.Clamp(Width + e.HorizontalChange, MinWidth, MaxWidth);
         Height = Math.Clamp(Height + e.VerticalChange, MinHeight, MaxHeight);
     }

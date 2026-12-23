@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 internal static partial class VisualReview
 {
-    public static void Run(string dataDir, string output, bool galleryOnly = false)
+    public static void Run(string dataDir, string output, bool galleryOnly = false, bool windowOnly = false)
     {
         Directory.CreateDirectory(output);
         var store = new LibraryStore();
@@ -39,6 +39,7 @@ internal static partial class VisualReview
                 if (galleryOnly) { await CheckGallery(window, live, store, output, background); return; }
                 var workspace = Field<ReminderWorkspace>(window, "_reminderWorkspace");
                 if (window.Width != 420 || window.Height != 454 || live.LayoutRevision != 2) throw new Exception("The old forced height was not restored to compact size.");
+                if (windowOnly) { await CheckWindow(window, live, store, output); return; }
                 CompactLayoutChecks.Ui(window);
                 window.SelectPage("Reminder");
                 await Shot(window, output, "01-reminder-empty");

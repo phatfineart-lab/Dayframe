@@ -172,6 +172,7 @@
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel VerticalAlignment="Center">
               <Control Style="{StaticResource WidgetBrand}" Foreground="{StaticResource PhotoText}"/>
@@ -185,7 +186,10 @@
             <Button Grid.Column="3" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" Margin="3,0" VerticalAlignment="Center" Click="Minimize_Click" ToolTip="Hide to system tray">
               <Path Data="M 0,0 L 10,0" Stroke="{StaticResource PhotoText}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Button>
-            <Button Grid.Column="4" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" Margin="3,0,0,0" VerticalAlignment="Center" Click="Close_Click" ToolTip="Hide to system tray">
+            <Button Grid.Column="4" x:Name="PhotoMaximize" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" Margin="3,0" Click="Maximize_Click" ToolTip="Maximize" AutomationProperties.Name="Maximize">
+              <Path x:Name="PhotoWindowIcon" Stroke="{StaticResource PhotoText}" StrokeThickness="1.45" StrokeLineJoin="Round"/>
+            </Button>
+            <Button Grid.Column="5" Style="{StaticResource GlassButton}" Width="32" Height="32" Padding="0" Margin="3,0,0,0" VerticalAlignment="Center" Click="Close_Click" ToolTip="Hide to system tray">
               <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" Stroke="{StaticResource PhotoText}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Button>
           </Grid>
@@ -227,7 +231,7 @@
         <Border x:Name="ChromeBorder" CornerRadius="0,25,25,0" BorderBrush="#CFFFFFFF" BorderThickness="0,1,1,1" Background="Transparent" IsHitTestVisible="False" />
 
         <!-- Corner Resize Grip -->
-        <primitives:Thumb Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,3,3" Cursor="SizeNWSE" DragDelta="Resize_DragDelta" ToolTip="Drag to resize">
+        <primitives:Thumb x:Name="PhotoResize" Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,3,3" Cursor="SizeNWSE" DragDelta="Resize_DragDelta" ToolTip="Drag to resize">
           <primitives:Thumb.Template>
             <ControlTemplate TargetType="primitives:Thumb">
               <Border Background="Transparent">
@@ -960,11 +964,14 @@
     </Grid>
 
     <Border x:Name="WorkspaceHeader" Grid.Column="1" VerticalAlignment="Top" Height="54" Visibility="Collapsed" Background="Transparent" CornerRadius="12,12,0,0" Padding="14,8" MouseLeftButtonDown="Header_MouseLeftButtonDown">
-      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <Control Style="{StaticResource WidgetBrand}"/>
-        <Button x:Name="WorkspacePin" Grid.Column="1" Content="PIN" Click="Pin_Click" Style="{StaticResource GlassButton}" FontSize="10" FontWeight="Bold" Height="36" Margin="0,0,7,0" ToolTip="Always on top"/>
-        <Button x:Name="WorkspaceMinimize" Grid.Column="2" Content="−" Click="Minimize_Click" Style="{StaticResource GlassButton}" Width="36" Height="36" Padding="0" FontSize="20" Margin="0,0,7,0" ToolTip="Minimize to system tray" AutomationProperties.Name="Minimize to system tray"/>
-        <Button Grid.Column="3" Content="×" Click="Close_Click" Style="{StaticResource GlassButton}" Width="36" Height="36" Padding="0" FontSize="22" ToolTip="Hide to system tray" AutomationProperties.Name="Hide to system tray"/>
+        <Button x:Name="WorkspacePin" Grid.Column="1" Content="PIN" Click="Pin_Click" Style="{StaticResource GlassButton}" FontSize="10" FontWeight="Bold" Height="36" Padding="10,0" Margin="0,0,5,0" ToolTip="Always on top"/>
+        <Button x:Name="WorkspaceMinimize" Grid.Column="2" Content="−" Click="Minimize_Click" Style="{StaticResource GlassButton}" Width="36" Height="36" Padding="0" FontSize="20" Margin="0,0,5,0" ToolTip="Minimize to system tray" AutomationProperties.Name="Minimize to system tray"/>
+        <Button x:Name="WorkspaceMaximize" Grid.Column="3" Click="Maximize_Click" Style="{StaticResource GlassButton}" Width="36" Height="36" Padding="0" Margin="0,0,5,0" ToolTip="Maximize" AutomationProperties.Name="Maximize">
+          <Path x:Name="WorkspaceWindowIcon" Stroke="{StaticResource HeadingWhite}" StrokeThickness="1.5" StrokeLineJoin="Round"/>
+        </Button>
+        <Button Grid.Column="4" Content="×" Click="Close_Click" Style="{StaticResource GlassButton}" Width="36" Height="36" Padding="0" FontSize="22" ToolTip="Hide to system tray" AutomationProperties.Name="Hide to system tray"/>
       </Grid>
     </Border>
     <local:LibraryView x:Name="GalleryPage" Grid.Column="1" Margin="14,54,14,11" Visibility="Collapsed"/>
