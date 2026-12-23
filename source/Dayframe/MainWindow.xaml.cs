@@ -406,7 +406,7 @@ public partial class MainWindow : Window
             _trayMenu.Opening += (_, _) => { showItem.Text = IsVisible ? "Hide widget" : "Show widget"; pauseItem.Text = _paused ? "Resume" : "Pause"; };
             _tray = new Forms.NotifyIcon { Icon = _trayIcon, Text = "Dayframe", ContextMenuStrip = _trayMenu, Visible = true };
             _tray.DoubleClick += (_, _) => Dispatcher.BeginInvoke(ShowWidget);
-            _tray.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(() => { OnReminderBalloon(clicked: true); ShowWidget(); SelectPage(_lastBalloonWasReminder ? "Reminder" : "Focus"); });
+            _tray.BalloonTipClicked += (_, _) => Dispatcher.BeginInvoke(OpenTrayBalloon);
             _tray.BalloonTipShown += (_, _) => Dispatcher.BeginInvoke(() => OnReminderBalloon(clicked: false));
             _trayMenu.Items.Insert(1, new Forms.ToolStripMenuItem("Quick Add", null, (_, _) => Dispatcher.BeginInvoke(() => OpenQuickAdd(fromHotkey: false))));
             _trayMenu.Items.Insert(2, new Forms.ToolStripMenuItem("Today", null, (_, _) => Dispatcher.BeginInvoke(() => { ShowWidget(); SelectPage("Today"); })));
@@ -488,7 +488,7 @@ public partial class MainWindow : Window
 
     private void NotifyTimer(string title, string message)
     {
-        _lastBalloonWasReminder = false;
+        _balloonPage = "Focus";
         if (!IsTestHost && _tray is { Visible: true }) _tray.ShowBalloonTip(5000, title, message, Forms.ToolTipIcon.Info);
     }
 
@@ -1149,6 +1149,7 @@ public partial class MainWindow : Window
         _photoVersion++;
         _photoResize.Stop();
         _reminderTick.Stop();
+        _noticeTimeout.Stop();
         _topmostGuard.Dispose();
         _geometryTimer.Stop();
         _slideTimer.Stop();

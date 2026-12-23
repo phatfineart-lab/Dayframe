@@ -260,7 +260,9 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
         _followToday = FirstDay == DateTime.Today.AddDays(-1);
         Draw();
     }
-    private void Today_Click(object sender, RoutedEventArgs e)
+    private void Today_Click(object sender, RoutedEventArgs e) => ShowToday();
+
+    internal void ShowToday()
     {
         _showSeparate = false;
         FirstDay = DateTime.Today.AddDays(-1);

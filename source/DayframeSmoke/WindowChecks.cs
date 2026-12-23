@@ -53,5 +53,6 @@ internal static partial class VisualReview
         Click(window.WorkspaceMaximize);
         if (!window.WorkspaceResize.IsVisible || window.ActualWidth != 420) throw new Exception("Workspace did not restore.");
         Console.WriteLine("Maximize, both headers, saved bounds, monitor work area, tray, tabs and restore passed.");
+        await CheckTransitions(window, live, output, Click);
     }
 }

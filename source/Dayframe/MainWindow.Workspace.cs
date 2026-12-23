@@ -12,13 +12,13 @@ public partial class MainWindow
     private string _currentTab = "Image";
     private ReminderWorkspace? _reminderWorkspace;
     private readonly DispatcherTimer _reminderTick = new() { Interval = TimeSpan.FromSeconds(30) };
-    private bool _lastBalloonWasReminder;
+    private string _balloonPage = "Focus";
     private IReadOnlyList<ReminderAlert> _lastReminderAlerts = [];
 
     // "Sent" is recorded at dispatch; these record that Windows showed it and that the user opened it.
     private void OnReminderBalloon(bool clicked)
     {
-        if (!_lastBalloonWasReminder || _lastReminderAlerts.Count == 0) return;
+        if (_balloonPage != "Reminder" || _lastReminderAlerts.Count == 0) return;
         AlertDispatcher.MarkShown(_lastReminderAlerts, DateTime.Now, clicked);
         SaveQuiet();
     }
@@ -82,7 +82,9 @@ public partial class MainWindow
             if (_currentTab == "Calendar" && day.HasValue) _reminderWorkspace.SelectDay(day.Value);
             SelectPage(_currentTab);
         };
-        _reminderTick.Tick += (_, _) => TickReminders();
+        _noticeTimeout.Tick += DismissTaskNotice;
+        ScheduleReminderTick();
+        _reminderTick.Tick += (_, _) => { TickReminders(); ScheduleReminderTick(); };
         _reminderTick.Start();
         KeepWorkspaceOnScreen();
         SelectPage(TodayBuilder.ResolveInitialTab(_state));
@@ -229,6 +231,7 @@ public partial class MainWindow
         var rolledOver = NormalizeDailyForToday();
         if (_currentTab == "Daily" && (rolledOver || _dailyViewDate != DailyClock().Date)) RefreshDaily();
         if (_currentTab == "Today") RefreshToday();
+        var reminderSent = false;
         if (_tray is { Visible: true })
         {
             var due = AlertDispatcher.Take(_state.Reminders, now);
@@ -236,7 +239,8 @@ public partial class MainWindow
             if (due.Count > 0 || _pendingNotificationSave) _pendingNotificationSave = !Save();
             if (due.Count > 0)
             {
-                _lastBalloonWasReminder = true;
+                _balloonPage = "Reminder";
+                reminderSent = true;
                 _lastReminderAlerts = due;
                 var message = string.Join("\n", due.Take(3).Select(a => $"{a.Item.Title}: {a.Message}"));
                 if (due.Count > 3) message += $"\n+ {due.Count - 3} more. Open Reminder to review.";
@@ -244,6 +248,7 @@ public partial class MainWindow
                 if (!IsTestHost) _tray.ShowBalloonTip(7000, due.Count == 1 ? "Dayframe reminder" : $"Dayframe · {due.Count} reminders", message, Forms.ToolTipIcon.Warning);
             }
         }
+        CheckTaskTransition(now, reminderSent);
         UpdateReminderSignal();
         if (_currentTab is not ("Reminder" or "Calendar")) return;
         var fingerprint = now.ToString("yyyy-MM-dd") + string.Join("|", _state.Reminders.Select(i => i.Id + ReminderSchedule.Status(i, now)));

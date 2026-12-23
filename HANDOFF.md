@@ -2,6 +2,10 @@
 
 ## Window and task transitions
 
+**2026-12-23 09:32 +07:00** · The 45-second task transition banner and Windows tray notification are ready for review. A timed unfinished task ending during another open slot triggers a notice. A same-day gap waits for the next slot. Activity Log, completed, unscheduled and all-day entries are excluded. Old boundaries are skipped at startup and after a delay over two minutes. Calendar opens the four-day Tasks view at today without marking either task complete. A simultaneous reminder retains the Windows balloon. The in-app task notice remains available.
+
+Windows Release built cleanly. Isolated DayframeSmoke --window, default, --visual, --gallery and --timer-alarm passed with disposable data. Art Director approved five captures at 420 × 440 and 1920 × 1032. The test desktop suppresses OS balloons. Actual Windows delivery and moving between physical monitors were not tested. Local branch only. Back up the app and library before an authorized deployment.
+
 **2026-12-23 09:29 +07:00** · On feature/window-task-transitions from 770b9d0, both headers toggle native maximize and restore on the current monitor. Windows Release and isolated DayframeSmoke --window passed the widget bounds, saved geometry, tab changes and tray restore checks. The test desktop stays off the input desktop. Existing WPF, Win32 and NotifyIcon cover these two small shell additions without introducing a new UI stack or a second notification host. Next, add timed task handoff notices.
 
 ## Activity Log
