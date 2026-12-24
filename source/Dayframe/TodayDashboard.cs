@@ -63,7 +63,7 @@ public sealed record TodaySnapshot(
 public static class TodayBuilder
 {
     public static readonly string[] MainTabs =
-        ["Today", "Image", "Music", "Focus", "Reminder", "Calendar", "Daily", "Tasks", "Settings"];
+        ["Today", "Image", "Music", "Focus", "Reminder", "Calendar", "LocalCalendar", "Daily", "Tasks", "Settings"];
 
     public static bool IsValidMainTab(string? tab) =>
         tab != null && Array.IndexOf(MainTabs, tab) >= 0;

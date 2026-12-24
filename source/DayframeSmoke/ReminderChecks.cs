@@ -88,7 +88,7 @@ internal static class ReminderChecks
         window.Width = window.MinWidth;
         Capture(window, Path.Combine(directory, "reminder-compact.png"));
         CheckTileActions(window, workspace, state);
-        window.SelectPage("Calendar");
+        window.SelectPage("LocalCalendar");
         var late = new ReminderItem { Kind = ReminderKind.Subscription, Title = "Overdue pulse test", ScheduleStart = DateTime.Today.AddDays(-1), Notify = false };
         state.Reminders.Add(late);
         var monthField = typeof(ReminderWorkspace).GetField("_month", BindingFlags.Instance | BindingFlags.NonPublic)!;

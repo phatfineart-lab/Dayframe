@@ -556,7 +556,7 @@ internal sealed class Phase8Ui(MainWindow window, AppState state, string library
     {
         await Task.Delay(220);
         window.UpdateLayout();
-        Check(window.ActualWidth == 420 && window.ActualHeight == 440 && Visible<RadioButton>(window.NavigationRail).Count() == 9,
+        Check(window.ActualWidth == 420 && window.ActualHeight == 440 && Visible<RadioButton>(window.NavigationRail).Count() == 8,
             $"Wrong size or rail tab count for {name}.");
         // Render at alternate pixel densities without changing Windows display settings.
         foreach (var dpi in new[] { 96, 120, 144 })

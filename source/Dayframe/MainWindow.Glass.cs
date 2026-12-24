@@ -14,7 +14,7 @@ public partial class MainWindow
 
     private void UpdateCalendarGlass()
     {
-        var calendar = _currentTab == "Calendar";
+        var calendar = _currentTab == "LocalCalendar";
         var transmission = calendar ? Math.Clamp(_state.CalendarTransparency, 0, 85) / 100.0 : 0;
         BackdropArtwork.Opacity = 1 - transmission;
         // Narrow clear edges let the compositor supply the actual colors reflected by the rim.

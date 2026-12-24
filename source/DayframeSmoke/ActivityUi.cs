@@ -29,7 +29,7 @@ internal static partial class VisualReview
             live.Activities = [];
             live.TaskCalendarMode = true;
             calendar.SelectDay(day);
-            window.SelectPage("Calendar");
+            window.SelectPage("LocalCalendar");
             window.UpdateLayout();
             Click(calendar.LogActivity);
             if (view.DurationLabel.Text != "30 min") throw new Exception("Expected last 30 minutes.");
@@ -114,7 +114,7 @@ internal static partial class VisualReview
             Click(window.TaskViewToggle);
             if (window.TaskLogButton.IsVisible || live.OneTimeTasks.Count != 0) throw new Exception("Activity leaked to list.");
             live.Activities.Add(new("extra", "Workout", day.AddHours(17), day.AddMinutes(1050), "Good"));
-            window.SelectPage("Calendar");
+            window.SelectPage("LocalCalendar");
             window.UpdateLayout();
             Click(calendar.ActivityStats);
             await Shot(window, output, "activity-stats");
@@ -141,7 +141,7 @@ internal static partial class VisualReview
         finally
         {
             (live.Activities, live.OneTimeTasks, live.TaskCalendarMode) = old;
-            window.SelectPage("Calendar");
+            window.SelectPage("LocalCalendar");
             store.Save(live);
         }
     }

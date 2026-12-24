@@ -12,7 +12,7 @@ using System.Windows.Threading;
 
 internal static partial class VisualReview
 {
-    public static void Run(string dataDir, string output, bool galleryOnly = false, bool windowOnly = false)
+    public static void Run(string dataDir, string output, bool galleryOnly = false, bool windowOnly = false, bool calendarOnly = false)
     {
         Directory.CreateDirectory(output);
         var store = new LibraryStore();
@@ -40,6 +40,8 @@ internal static partial class VisualReview
                 var workspace = Field<ReminderWorkspace>(window, "_reminderWorkspace");
                 if (window.Width != 420 || window.Height != 454 || live.LayoutRevision != 2) throw new Exception("The old forced height was not restored to compact size.");
                 if (windowOnly) { await CheckWindow(window, live, store, output); return; }
+                await CheckCalendarHub(window, live, output);
+                if (calendarOnly) return;
                 CompactLayoutChecks.Ui(window);
                 window.SelectPage("Reminder");
                 await Shot(window, output, "01-reminder-empty");
@@ -69,7 +71,7 @@ internal static partial class VisualReview
                 await Task.Delay(180);
                 if (actionMenu?.IsOpen != true) throw new Exception("Reminder tile action menu did not open.");
                 Capture(actionMenu, Path.Combine(output, "03b-reminder-actions.png")); actionMenu.IsOpen = false;
-                window.SelectPage("Calendar"); await Shot(window, output, "04-calendar");
+                window.SelectPage("LocalCalendar"); await Shot(window, output, "04-calendar");
                 window.Width = window.MinWidth; await Shot(window, output, "05-calendar-compact");
                 window.SelectPage("Focus"); await Shot(window, output, "06-focus");
                 var choices = (System.Windows.Controls.Primitives.UniformGrid)window.FindName("TimerChoices");
@@ -123,7 +125,7 @@ internal static partial class VisualReview
                         y + tab.ActualHeight > rail.ActualHeight) throw new Exception("Rail tab is clipped or overlaps its neighbor.");
                     previousBottom = y + tab.ActualHeight;
                 }
-                if (tabs.Count != 9) throw new Exception("Missing tab at minimum height.");
+                if (tabs.Count != 8) throw new Exception("Missing tab at minimum height.");
                 void EditSecond()
                 {
                     window.UpdateLayout();
@@ -172,6 +174,8 @@ internal static partial class VisualReview
                 try
                 {
                     reopened.Show(); reopened.UpdateLayout();
+                    if (!reopened.LocalBack.IsVisible || reopened.CalendarTab.IsChecked != true)
+                        throw new Exception("Reopened local tasks must be in the Calendar section.");
                     var reopenedList = (ItemsControl)reopened.FindName("DailyList");
                     if (reopenedList.Items.Count != 1 || !((ChecklistTask)reopenedList.Items[0]).Complete)
                         throw new Exception("One-time completion did not survive rollover and reopen.");
@@ -237,7 +241,7 @@ internal static partial class VisualReview
                 ((ScrollViewer)window.FindName("SettingsPage")).ScrollToTop();
                 window.SelectPage("Image"); window.Width = 500; window.Height = 570;
                 window.SelectPage("Focus"); await Shot(window, output, "07b-focus-default");
-                window.SelectPage("Calendar"); await Shot(window, output, "07c-calendar-default");
+                window.SelectPage("LocalCalendar"); await Shot(window, output, "07c-calendar-default");
                 var demoDue = new ReminderItem { Title = "Renewal today", Kind = ReminderKind.Subscription, ScheduleStart = DateTime.Today.AddHours(9), Notify = false };
                 var demoLate = new ReminderItem { Title = "Past renewal", Kind = ReminderKind.Subscription, ScheduleStart = DateTime.Today.AddDays(-1).AddHours(9), Notify = false };
                 live.Reminders.Add(demoDue); live.Reminders.Add(demoLate); workspace.Refresh();

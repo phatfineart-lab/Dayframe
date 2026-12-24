@@ -1078,6 +1078,8 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.Escape && _currentTab is "Tasks" or "LocalCalendar")
+        { SelectPage("Calendar"); e.Handled = true; return; }
         if (e.Key == Key.Escape && _currentTab == "Settings" && SettingsDetails.IsVisible)
         { SettingsBack_Click(sender, e); e.Handled = true; return; }
         if (e.Key == Key.Escape && _currentTab != "Image") { SetPanelOpen(false); e.Handled = true; return; }

@@ -74,12 +74,14 @@ public partial class MainWindow
                 else if (IsOneTimeList) RefreshArchiveIfDue();
             }
         };
+        CalendarPage.LocalRequested += SelectPage;
+        if (IsTestHost) CalendarPage.Launch = _ => throw new InvalidOperationException("Browser disabled during UI checks.");
         ReminderHost.Content = _reminderWorkspace;
         _reminderWorkspace.ActivityRequested += (day, entry, stats) => OpenActivity(day, entry, stats);
         ActivityPage.Initialize(_state, SaveQuiet);
         ActivityPage.Closed += day =>
         {
-            if (_currentTab == "Calendar" && day.HasValue) _reminderWorkspace.SelectDay(day.Value);
+            if (_currentTab == "LocalCalendar" && day.HasValue) _reminderWorkspace.SelectDay(day.Value);
             SelectPage(_currentTab);
         };
         _noticeTimeout.Tick += DismissTaskNotice;
@@ -100,7 +102,7 @@ public partial class MainWindow
 
     public void SelectPage(string page)
     {
-        if (page is not ("Today" or "Image" or "Music" or "Focus" or "Reminder" or "Calendar" or "Daily" or "Tasks" or "Settings" or "Library")) page = "Image";
+        if (page is not ("Today" or "Image" or "Music" or "Focus" or "Reminder" or "Calendar" or "LocalCalendar" or "Daily" or "Tasks" or "Settings" or "Library")) page = "Image";
         ActivityPage.Visibility = Visibility.Collapsed;
         var image = page == "Image";
         var previous = _currentTab;
@@ -118,7 +120,7 @@ public partial class MainWindow
         if (page == "Library") GalleryPage.Open(this, _state, _store, CurrentSlide);
         NavigationRail.Background = (System.Windows.Media.Brush)FindResource(image ? "ImageRailGlass" : "WorkspaceRailGlass");
         WorkspaceBackdrop.Visibility = image ? Visibility.Collapsed : Visibility.Visible;
-        IrisWash.Visibility = page is "Today" or "Focus" or "Reminder" or "Tasks" or "Settings" or "Daily" or "Music" or "Library" ? Visibility.Visible : Visibility.Collapsed;
+        IrisWash.Visibility = page is "Today" or "Focus" or "Reminder" or "Calendar" or "Tasks" or "Settings" or "Daily" or "Music" or "Library" ? Visibility.Visible : Visibility.Collapsed;
         UpdateCalendarGlass();
         Root.Visibility = image ? Visibility.Visible : Visibility.Collapsed;
         TodayPage.Visibility = page == "Today" ? Visibility.Visible : Visibility.Collapsed;
@@ -130,7 +132,10 @@ public partial class MainWindow
         MusicPage.Visibility = page == "Music" ? Visibility.Visible : Visibility.Collapsed;
         TodayTab.IsChecked = page == "Today";
         MusicTab.IsChecked = page == "Music";
-        TasksTab.IsChecked = page == "Tasks";
+        CalendarPage.Visibility = page == "Calendar" ? Visibility.Visible : Visibility.Collapsed;
+        var local = page is "LocalCalendar" or "Tasks";
+        LocalBack.Visibility = local ? Visibility.Visible : Visibility.Collapsed;
+        WorkspaceBrand.Visibility = local ? Visibility.Collapsed : Visibility.Visible;
         DailyTab.IsChecked = page == "Daily";
         SettingsTab.IsChecked = page == "Settings";
         if (page == "Today")
@@ -148,15 +153,15 @@ public partial class MainWindow
             if (previous != page) DailyScroll.ScrollToTop();
         }
         if (page == "Settings") { SyncPreferences(); OpenSettingsGroup(null); }
-        ReminderHost.Visibility = page is "Reminder" or "Calendar" ? Visibility.Visible : Visibility.Collapsed;
-        if (page is "Reminder" or "Calendar") _reminderWorkspace?.ShowCalendar(page == "Calendar");
+        ReminderHost.Visibility = page is "Reminder" or "LocalCalendar" ? Visibility.Visible : Visibility.Collapsed;
+        if (page is "Reminder" or "LocalCalendar") _reminderWorkspace?.ShowCalendar(page == "LocalCalendar");
         if (_panelOpen)
         {
             foreach (var timer in _timers) timer.Refresh();
             UpdatePomodoroUi();
         }
         ImageTab.IsChecked = image || page == "Library"; FocusTab.IsChecked = page == "Focus";
-        ReminderTab.IsChecked = page == "Reminder"; CalendarTab.IsChecked = page == "Calendar";
+        ReminderTab.IsChecked = page == "Reminder"; CalendarTab.IsChecked = page == "Calendar" || local;
         if (image) { if (previous != "Image") DisplayCurrent(); }
         else { ++_photoVersion; StopPhotoMotion(); ClearFade(); }
         RestartTimer();
@@ -166,7 +171,8 @@ public partial class MainWindow
         if (previous != page && MotionEnabled)
         {
             var content = page == "Image" ? (UIElement)Root : page == "Today" ? TodayPage : page == "Focus" ? SidePanel : checklist ? DailyPage
-                : page == "Library" ? GalleryPage : page == "Settings" ? SettingsHost : page == "Music" ? MusicPage : ReminderHost;
+                : page == "Library" ? GalleryPage : page == "Settings" ? SettingsHost : page == "Music" ? MusicPage
+                : page == "Calendar" ? CalendarPage : ReminderHost;
             content.BeginAnimation(OpacityProperty, new DoubleAnimation(0.5, 1, TimeSpan.FromMilliseconds(180)));
         }
         if (IsLoaded)
@@ -175,6 +181,9 @@ public partial class MainWindow
             else if (previous != page) SchedulePreferenceSave();
         }
     }
+
+    private void CalendarTab_Click(object sender, RoutedEventArgs e) => SelectPage("Calendar");
+    private void LocalBack_Click(object sender, RoutedEventArgs e) => SelectPage("Calendar");
 
     private void Navigation_Checked(object sender, RoutedEventArgs e)
     {
@@ -250,7 +259,7 @@ public partial class MainWindow
         }
         CheckTaskTransition(now, reminderSent);
         UpdateReminderSignal();
-        if (_currentTab is not ("Reminder" or "Calendar")) return;
+        if (_currentTab is not ("Reminder" or "LocalCalendar")) return;
         var fingerprint = now.ToString("yyyy-MM-dd") + string.Join("|", _state.Reminders.Select(i => i.Id + ReminderSchedule.Status(i, now)));
         if (_reminderFingerprint != fingerprint) { _reminderFingerprint = fingerprint; _reminderWorkspace?.Refresh(); }
     }

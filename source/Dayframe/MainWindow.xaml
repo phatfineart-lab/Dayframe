@@ -758,7 +758,7 @@
           <Button x:Name="DailyNew" DockPanel.Dock="Right" Style="{StaticResource GoldButton}" Content="+ Add" Height="28" Padding="10,2" Click="DailyNew_Click"/>
           <Button x:Name="TaskLogButton" DockPanel.Dock="Right" Visibility="Collapsed" Content="+ Log" Style="{StaticResource FlatButton}" Height="33" Padding="9,2" Margin="0,0,5,0" Click="TaskLog_Click" ToolTip="Log an activity without creating a task"/>
           <Button x:Name="ArchiveToggle" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource FlatButton}" Content="Archive" Height="33" Padding="9,2" Margin="0,0,5,0" Click="ArchiveToggle_Click"/>
-          <Button x:Name="TaskViewToggle" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource FlatButton}" Height="28" Margin="0,0,5,0" Padding="8,2" Click="TaskViewToggle_Click" Content="Calendar"/>
+          <Button x:Name="TaskViewToggle" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource FlatButton}" Height="28" Margin="0,0,5,0" Padding="8,2" Click="TaskViewToggle_Click" Content="4-day view"/>
           <Border x:Name="DailySwitch" DockPanel.Dock="Left" Background="#7AFFFFFF" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1" CornerRadius="12" Padding="3">
             <StackPanel Orientation="Horizontal">
               <RadioButton x:Name="ChecklistSwitch" GroupName="DailyMode" Style="{StaticResource PageSegment}" Content="Checklist" IsChecked="True"/>
@@ -924,8 +924,8 @@
               <DockPanel Margin="0,0,0,4">
                 <Button x:Name="TodayTasksViewAll" DockPanel.Dock="Right" Style="{StaticResource TodayLinkButton}" Content="View all ›" Click="TodayViewTasks_Click"/>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                  <TextBlock Text="Up next" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource Cream}" VerticalAlignment="Center"/>
-                  <Button x:Name="TodayUnscheduledButton" Style="{StaticResource TodayLinkButton}" Visibility="Collapsed" Margin="6,0,0,0" Padding="6,1" FontSize="10" Foreground="{StaticResource Muted}" Background="#80FFFFFF" Click="TodayViewTasks_Click" ToolTip="View unscheduled tasks in Tasks"/>
+                  <TextBlock Text="Up next · Local" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource Cream}" VerticalAlignment="Center"/>
+                  <Button x:Name="TodayUnscheduledButton" Style="{StaticResource TodayLinkButton}" Visibility="Collapsed" Margin="6,0,0,0" Padding="6,1" FontSize="10" Foreground="{StaticResource Muted}" Background="#80FFFFFF" Click="TodayViewTasks_Click" ToolTip="View unscheduled tasks on this PC"/>
                 </StackPanel>
               </DockPanel>
               <StackPanel x:Name="TodayTasksRows"/>
@@ -965,7 +965,8 @@
 
     <Border x:Name="WorkspaceHeader" Grid.Column="1" VerticalAlignment="Top" Height="54" Visibility="Collapsed" Background="Transparent" CornerRadius="12,12,0,0" Padding="14,8" MouseLeftButtonDown="Header_MouseLeftButtonDown">
       <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <Control Style="{StaticResource WidgetBrand}"/>
+        <Control x:Name="WorkspaceBrand" Style="{StaticResource WidgetBrand}"/>
+        <Button x:Name="LocalBack" Visibility="Collapsed" HorizontalAlignment="Left" Content="‹  Calendar   ·   Local" Style="{StaticResource FlatButton}" FontWeight="SemiBold" FontSize="12" Height="32" Padding="9,0" Click="LocalBack_Click" ToolTip="Back to Calendar" AutomationProperties.Name="Back to Calendar"/>
         <Button x:Name="WorkspacePin" Grid.Column="1" Content="PIN" Click="Pin_Click" Style="{StaticResource GlassButton}" FontSize="10" FontWeight="Bold" Height="36" Padding="10,0" Margin="0,0,5,0" ToolTip="Always on top"/>
         <Button x:Name="WorkspaceMinimize" Grid.Column="2" Content="−" Click="Minimize_Click" Style="{StaticResource GlassButton}" Width="36" Height="36" Padding="0" FontSize="20" Margin="0,0,5,0" ToolTip="Minimize to system tray" AutomationProperties.Name="Minimize to system tray"/>
         <Button x:Name="WorkspaceMaximize" Grid.Column="3" Click="Maximize_Click" Style="{StaticResource GlassButton}" Width="36" Height="36" Padding="0" Margin="0,0,5,0" ToolTip="Maximize" AutomationProperties.Name="Maximize">
@@ -975,6 +976,7 @@
       </Grid>
     </Border>
     <local:LibraryView x:Name="GalleryPage" Grid.Column="1" Margin="14,54,14,11" Visibility="Collapsed"/>
+    <local:CalendarHub x:Name="CalendarPage" Grid.Column="1" Margin="14,54,14,10" Visibility="Collapsed"/>
     <local:ActivityView x:Name="ActivityPage" Grid.Column="1" Margin="14,54,14,12" Visibility="Collapsed"/>
     <ContentControl x:Name="ReminderHost" Grid.Column="1" Margin="0,54,0,0" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
     <Border x:Name="TaskNotice" Grid.Column="1" Panel.ZIndex="19" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"
@@ -1034,14 +1036,11 @@
         <RadioButton x:Name="ReminderTab" Tag="Reminder" Style="{StaticResource RailTab}" GroupName="Pages" Checked="Navigation_Checked" ToolTip="Reminders (Alt+3)" AutomationProperties.Name="Reminder">
           <StackPanel><Grid><Path Data="M 3,14 L 5,11 L 5,7 C 5,0 15,0 15,7 L 15,11 L 17,14 Z M 8,17 C 9,20 11,20 12,17" Style="{StaticResource RailIcon}"/><Ellipse x:Name="RailReminderLight" Fill="#FF7878" Width="6.5" Height="6.5" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="Collapsed"/></Grid><TextBlock Text="Reminder" Style="{StaticResource RailLabel}"/></StackPanel>
         </RadioButton>
-        <RadioButton x:Name="CalendarTab" Tag="Calendar" Style="{StaticResource RailTab}" GroupName="Pages" Checked="Navigation_Checked" ToolTip="Calendar (Alt+4)" AutomationProperties.Name="Calendar">
+        <RadioButton x:Name="CalendarTab" Tag="Calendar" Style="{StaticResource RailTab}" GroupName="Pages" Click="CalendarTab_Click" ToolTip="Google Calendar, Google Tasks and Local (Alt+4)" AutomationProperties.Name="Calendar">
           <StackPanel><Path Data="M 2,4 L 18,4 L 18,19 L 2,19 Z M 2,8 L 18,8 M 6,1 L 6,6 M 14,1 L 14,6 M 6,12 L 8,12 M 12,12 L 14,12 M 6,16 L 8,16" Style="{StaticResource RailIcon}"/><TextBlock Text="Calendar" Style="{StaticResource RailLabel}"/></StackPanel>
         </RadioButton>
         <RadioButton x:Name="DailyTab"  Tag="Daily" GroupName="Pages" Checked="Navigation_Checked" Style="{StaticResource RailTab}" ToolTip="Daily (Alt+5)" AutomationProperties.Name="Daily">
           <StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" Text="&#xE9D5;" HorizontalAlignment="Center"/><TextBlock Text="Daily" Style="{StaticResource RailLabel}"/></StackPanel>
-        </RadioButton>
-        <RadioButton x:Name="TasksTab"  Tag="Tasks" GroupName="Pages" Checked="Navigation_Checked" Style="{StaticResource RailTab}" ToolTip="Tasks (Alt+7)" AutomationProperties.Name="Tasks">
-          <StackPanel><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="18" Text="&#xE8FD;" HorizontalAlignment="Center"/><TextBlock Text="Tasks" Style="{StaticResource RailLabel}"/></StackPanel>
         </RadioButton>
       </StackPanel>
         <RadioButton x:Name="SettingsTab" Grid.Row="1" Margin="0" Tag="Settings" GroupName="Pages" Checked="Navigation_Checked" Style="{StaticResource RailTab}" ToolTip="Settings (Alt+6)" AutomationProperties.Name="Settings">

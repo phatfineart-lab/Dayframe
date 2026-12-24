@@ -163,14 +163,14 @@ internal static partial class Phase6Checks
         // T01 & T02: Check Alt+1..9 mapping preserves Alt+1..8 and adds Alt+9 = Today.
         var keyDown = typeof(MainWindow).GetMethod("Window_KeyDown", BindingFlags.NonPublic | BindingFlags.Instance)!;
         var expectedAlt = new[] { "Image", "Focus", "Reminder", "Calendar", "Daily", "Settings", "Tasks", "Music", "Today" };
-        // Verify SelectPage and direct mapping for Alt+1..9 by checking SelectPage on all 9 tabs.
+        // Verify SelectPage and direct mapping for Alt+1..9 by checking SelectPage on all 9 destinations.
         foreach (var tab in expectedAlt)
         {
             window.SelectPage(tab);
             Check(live.SelectedTab == tab, $"SelectPage failed for {tab}");
         }
 
-        // T02: Verify 9 square rail tabs fit at 420x440 without clipping or overlap.
+        // T02: Verify 8 square rail tabs fit at 420x440 without clipping or overlap.
         window.SelectPage("Image");
         window.Width = 420;
         window.Height = 440;
@@ -178,7 +178,7 @@ internal static partial class Phase6Checks
         window.UpdateLayout();
         var rail = (Border)window.FindName("NavigationRail");
         var tabs = Descendants<RadioButton>(rail).OrderBy(t => t.TranslatePoint(new Point(), rail).Y).ToList();
-        Check(tabs.Count == 9, $"Expected 9 rail tabs, got {tabs.Count}.");
+        Check(tabs.Count == 8, $"Expected 8 rail tabs, got {tabs.Count}.");
         double prevBottom = 0;
         foreach (var tab in tabs)
         {
@@ -491,7 +491,7 @@ internal static partial class Phase6Checks
             window.RefreshToday(force: true);
         }
 
-        Console.WriteLine("Phase 6 UI: 9-tab rail, Today density/interactions, StartPage, Quick Add (tray/errors/retry/dedup), and simulated hotkey lifecycle passed.");
+        Console.WriteLine("Phase 6 UI: 8-tab rail, Today density/interactions, StartPage, Quick Add (tray/errors/retry/dedup), and simulated hotkey lifecycle passed.");
     }
 
     private static T Field<T>(object target, string name) =>

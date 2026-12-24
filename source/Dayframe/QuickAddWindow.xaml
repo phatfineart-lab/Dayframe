@@ -152,7 +152,7 @@
           <!-- Mode switcher: Task / Reminder / Daily -->
           <Border Background="#7AFFFFFF" BorderBrush="{StaticResource GlassEdge}" BorderThickness="1" CornerRadius="12" Padding="3" Margin="0,0,0,9">
             <UniformGrid Rows="1">
-              <RadioButton x:Name="TaskMode" Content="Task" Style="{StaticResource QuickSegment}" GroupName="QuickKind" IsChecked="True" Checked="Mode_Checked" AutomationProperties.Name="Task"/>
+              <RadioButton x:Name="TaskMode" Content="Local task" Style="{StaticResource QuickSegment}" GroupName="QuickKind" IsChecked="True" Checked="Mode_Checked" AutomationProperties.Name="Local task"/>
               <RadioButton x:Name="ReminderMode" Content="Reminder" Style="{StaticResource QuickSegment}" GroupName="QuickKind" Checked="Mode_Checked" AutomationProperties.Name="Reminder"/>
               <RadioButton x:Name="DailyMode" Content="Daily" Style="{StaticResource QuickSegment}" GroupName="QuickKind" Checked="Mode_Checked" AutomationProperties.Name="Daily"/>
             </UniformGrid>

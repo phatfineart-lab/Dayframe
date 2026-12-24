@@ -1,6 +1,6 @@
 # Dayframe
 
-A small Windows widget for family photos, quotes, focus timers, reminders, tasks and music. Browse the gallery, drag slides into order and frame each photo independently. Everything fits inside one resizable window.
+A small Windows widget for family photos, quotes, focus timers, reminders, tasks and music. Browse the gallery, drag slides into order and frame each photo independently. The local tools fit inside one widget. Google Calendar and Tasks open in your browser.
 
 ## Development snapshot
 
@@ -25,8 +25,17 @@ Run the following from a Windows desktop session. Tests create temporary librari
 dotnet run --project source/DayframeSmoke -c Release --no-launch-profile
 dotnet run --project source/DayframeSmoke -c Release --no-launch-profile -- --gallery "$PWD/review/gallery"
 dotnet run --project source/DayframeSmoke -c Release --no-launch-profile -- --visual "$PWD/review/ui"
+dotnet run --project source/DayframeSmoke -c Release --no-launch-profile -- --calendar "$PWD/review/calendar"
 dotnet run --project source/DayframeSmoke -c Release --no-launch-profile -- --timer-alarm "$PWD/review/alarms"
 ```
+
+## Google Calendar and local planning
+
+Open **Calendar** (Alt+4) and choose **Google Calendar** or **Google Tasks**. Dayframe requests a separate window in the default Chrome, Edge, Brave or Firefox installation. Other browsers use the Windows HTTPS handler and may open a tab. Select **Sign in / switch** to open the Google account chooser. If you use multiple accounts, check the profile in each Google window. The Tasks link opens the first account by default.
+
+Use the same Google account on your phone. Google manages sign-in, notifications and synchronization for items created in its services. Dayframe sends fixed links only and never reads your account or uploads local entries. No Google Cloud project or API credentials are needed.
+
+Under **Calendar → Local**, choose **Calendar** for reminder dates, activity logs and monthly stats or **Tasks** for the list, archive and four-day planner. Use the back button or Alt+4 to return. Today, Quick Add and the task transition banner use local records. Local items stay on the PC.
 
 ## Using the widget
 
@@ -38,10 +47,10 @@ dotnet run --project source/DayframeSmoke -c Release --no-launch-profile -- --ti
 - **Today** summarizes scheduled tasks, daily progress and upcoming reminders. Check off daily items or open the original record directly.
 - **Daily → Habits** shows the last seven days and a monthly comparison for your existing checklist. Select a row to inspect a date, streak and personal best. Check in on Checklist or Today. An unfinished day today keeps yesterday’s streak until midnight. Changing a goal doesn’t rewrite past days; deleting the task also removes its history.
 - **Quick Add** opens from Today, the tray or **Ctrl+Alt+Space** while Dayframe is running. Enter a Task, Reminder or Daily item. Change or disable the shortcut in Settings → Productivity.
-- Use the left tabs to switch between **Today**, **Image**, **Music**, **Focus**, **Reminder**, **Calendar**, **Daily**, **Tasks**, and **Settings** inside the widget. All nine tabs share the same saved window size, down to 420 × 440. Timers and music continue running across tabs. The tabs stay reachable in Image mode: moving the pointer to the left edge brings them back immediately, however quickly you move.
-- With the widget active, use **Alt+1** Image, **Alt+2** Focus, **Alt+3** Reminder, **Alt+4** Calendar, **Alt+5** Daily, **Alt+6** Settings, **Alt+7** Tasks, **Alt+8** Music, **Alt+9** Today, **F** to toggle Focus, **Esc** to return to Image, or **L** to open the library. When focus is on the image rather than a control, **Left/Right** change slides and **Space** pauses or resumes. Focus outlines and field-level error messages help with keyboard use.
+- Use the left tabs to switch between **Today**, **Image**, **Music**, **Focus**, **Reminder**, **Calendar**, **Daily**, and **Settings** inside the widget. All eight tabs share the same saved window size, down to 420 × 440. Timers and music continue running across tabs. The tabs stay reachable in Image mode: moving the pointer to the left edge brings them back immediately, however quickly you move.
+- With the widget active, use **Alt+1** Image, **Alt+2** Focus, **Alt+3** Reminder, **Alt+4** Calendar, **Alt+5** Daily, **Alt+6** Settings, **Alt+7** Local tasks, **Alt+8** Music, **Alt+9** Today, **F** to toggle Focus, **Esc** to return to Image, or **L** to open the library. When focus is on the image rather than a control, **Left/Right** change slides and **Space** pauses or resumes. Focus outlines and field-level error messages help with keyboard use.
 - **Music** plays your own files. Choose **+ Folder** to add everything in a folder and the folders inside it, **+ Files** for single tracks, or drop music onto the widget from anywhere. Click a track to play it; use previous, play/pause, next, the seek bar and the volume slider. **Shuffle** reorders what comes after the track playing, and **Repeat** cycles off → all → one track. Playback continues on other tabs and while Dayframe is hidden in the notification area, and never starts by itself when Dayframe launches. Music files are played where they already are and are never copied into the library, so a file you move or delete is marked **File not found** and skipped.
-- In **Tasks**, switch to **Calendar** for a four-day grid. A task saved without a date or time waits in the **unscheduled** bar at the bottom: open it and drag a task onto a day to give it a time, or onto the all-day row to make it an all-day task. Click a task there to edit it instead.
+- In **Calendar → Local → Tasks**, select **4-day view** for the planner. A task saved without a date or time waits in the **unscheduled** bar at the bottom: open it and drag a task onto a day to give it a time, or onto the all-day row to make it an all-day task. Click a task there to edit it instead.
 - **Ctrl+scroll** over the four-day grid zooms it, from a compressed day to a stretched hour, holding the time under the pointer still. The level is remembered. How much of the day you can see at once also depends on how tall the widget is.
 - In a task editor, choose **Colour** to pick one of ten presets or **+** to mix up to ten custom colours. **Remove** deletes a saved swatch. Tasks that already use that colour keep it. Choose **Automatic** to use the calendar default or the **Colour tasks by priority** setting. Choose **Save** to apply your choice to the task. High-priority tasks carry a red caret and pulsing outline on the calendar. With Windows animations off, the outline stays steady.
 - In **Focus**, click 5m, 10m, 15m, 30m or 60m to start a new timer. **+ Timer** opens a form for 1–999 minutes and an optional name. In the form the shortcuts fill the duration. Choose **Start** to confirm. Each row has independent play/pause, reset and remove controls. Timers and Pomodoro keep their deadlines or paused state across restarts.
@@ -74,7 +83,7 @@ Choose **Image → Library** or press **L**. The slideshow pauses while the gall
 
 ## Reminder and calendar
 
-Track subscriptions, oil changes, credit card payments, invoice deadlines, birthdays, anniversaries, ceremonies and bills. Each reminder can repeat, notify in advance, show a red indicator, snooze and retain completion history. Calendar marks due dates and cancellation deadlines.
+Track subscriptions, oil changes, credit card payments, invoice deadlines, birthdays, anniversaries, ceremonies and bills. Each reminder can repeat, notify in advance, show a red indicator, snooze and retain completion history. The local calendar marks due dates and cancellation deadlines.
 
 Reminders appear as compact two-column tiles. Click a tile to view or edit all its details; use **⋯** for Done/Mark paid, snooze, edit, pause/resume, history and delete. Long labels show their full text on hover. The editor saves when you choose **Save**; completion, snooze, delete and other changes save immediately to `library.json`, using a temporary file followed by replacement. Notifications also save their checkpoint so reopening does not repeat the same alert. Closing the app is not required to save reminder changes.
 
@@ -89,7 +98,7 @@ In **Reminder**, switch to **Subscriptions** for monthly and yearly cost, the am
 Choose the gear in the left rail or press **Alt+6**. The back arrow or **Esc** returns to the six groups.
 
 - **General** controls Windows startup, the start page (last used by default) and keeping Dayframe on top.
-- **Appearance** sets Calendar transparency (0–85%), animations and five accent colours. Compact is the default. Comfortable adds space to countdown rows, reminders and task lists without resizing the widget. Reminder warnings and task priority colours keep their meanings.
+- **Appearance** sets local calendar transparency (0–85%), animations and five accent colours. Compact is the default. Comfortable adds space to countdown rows, reminders and task lists without resizing the widget. Reminder warnings and task priority colours keep their meanings.
 - **Photos** sets the rotation interval and crop mode and opens the library.
 - **Productivity** controls the Global Quick Add shortcut, task priority colours and Pomodoro durations and presets.
 - **Music & Lyrics** provides volume and the API connection editor and test.

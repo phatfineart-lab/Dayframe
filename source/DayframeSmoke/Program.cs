@@ -53,6 +53,7 @@ internal static class Program
             if (args.Length == 2 && args[0] == "--timer-alarm") { TimerAlarmChecks.Logic(); TimerAlarmChecks.Ui(dataDir, args[1]); }
             else if (args.Length == 2 && args[0] == "--whisper-ui") WhisperUiChecks.Run(dataDir, args[1]);
             else if (args.Length == 2 && args[0] == "--gallery") VisualReview.Run(dataDir, args[1], true);
+            else if (args.Length == 2 && args[0] == "--calendar") VisualReview.Run(dataDir, args[1], calendarOnly: true);
             else if (args.Length == 2 && args[0] == "--window") VisualReview.Run(dataDir, args[1], windowOnly: true);
             else if (args.Length == 2 && args[0] == "--visual") VisualReview.Run(dataDir, args[1]);
             else Run(args, dataDir);

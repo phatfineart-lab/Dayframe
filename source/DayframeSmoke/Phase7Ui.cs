@@ -112,7 +112,7 @@ internal static partial class Phase7Checks
             window.UpdateLayout();
             Check(window.Width == 420 && window.Height == 440, "Switching to Subscriptions changed the window size.");
             Check(live.ReminderPage == "Subscriptions" && store.Load().ReminderPage == "Subscriptions", "Subscriptions page choice was not saved.");
-            Check(Descendants<RadioButton>((Border)window.FindName("NavigationRail")).Count() == 9, "Rail tab count changed.");
+            Check(Descendants<RadioButton>((Border)window.FindName("NavigationRail")).Count() == 8, "Rail tab count changed.");
             var content = (StackPanel)ws.FindName("SubscriptionContent");
             var scroller = (ScrollViewer)ws.FindName("SubscriptionScroller");
             var text = AllText(content);

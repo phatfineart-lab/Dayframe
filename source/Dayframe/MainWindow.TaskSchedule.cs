@@ -58,7 +58,7 @@ public partial class MainWindow
         DailyNew.Background = (System.Windows.Media.Brush)FindResource(IsOneTimeList ? "IrisSelection" : "SelectedGlass");
         TaskViewToggle.Padding = new Thickness(13, 2, 13, 2);
         TaskViewToggle.Visibility = IsOneTimeList && !_archiveOpen ? Visibility.Visible : Visibility.Collapsed;
-        TaskViewToggle.Content = calendar ? "List" : "Calendar";
+        TaskViewToggle.Content = calendar ? "List" : "4-day view";
         TaskViewToggle.ToolTip = calendar ? "Show task list" : "Show four-day calendar";
         TaskListBody.Visibility = DailySummary.Visibility = calendar || _archiveOpen ? Visibility.Collapsed : Visibility.Visible;
         TaskPlanner.Margin = new Thickness(0, 8, 0, 0);

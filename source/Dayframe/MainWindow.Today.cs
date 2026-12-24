@@ -41,7 +41,8 @@ public partial class MainWindow
             new StartPageChoice("Reminder", "Reminder"),
             new StartPageChoice("Calendar", "Calendar"),
             new StartPageChoice("Daily", "Daily"),
-            new StartPageChoice("Tasks", "Tasks"),
+            new StartPageChoice("Tasks", "Local tasks"),
+            new StartPageChoice("LocalCalendar", "Local calendar"),
             new StartPageChoice("Settings", "Settings")
         };
         _hotkeyService.Pressed += OnGlobalHotkeyPressed;

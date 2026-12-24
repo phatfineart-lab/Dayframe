@@ -1,5 +1,13 @@
 # Dayframe · Remote developer handoff
 
+## Google Calendar and Tasks
+
+**2026-12-24 22:22 +07:00** · Open Calendar (Alt+4) for Google Calendar, Google Tasks or account selection. Only explicit clicks launch the browser. Browser sessions avoid the OAuth client setup and token storage of a direct Google API integration. No new packages. The Tasks link uses Google account slot 0. Check the active account if several are signed in.
+
+Calendar → Local preserves the reminder calendar, activity log, tasks (Alt+7) and four-day planner. Last used restores the local page. Today and Quick Add still handle local items. No automatic upload or import.
+
+Windows Release and isolated DayframeSmoke default, --calendar, --window, --gallery, --timer-alarm and --visual passed. Art Director approved the compact layout. The calendar suite checked Chrome discovery, launch arguments, error recovery and routes using a simulated launch. Personal sessions and phone sync were not exercised.
+
 ## Window and task transitions
 
 **2026-12-23 09:32 +07:00** · The 45-second task transition banner and Windows tray notification are ready for review. A timed unfinished task ending during another open slot triggers a notice. A same-day gap waits for the next slot. Activity Log, completed, unscheduled and all-day entries are excluded. Old boundaries are skipped at startup and after a delay over two minutes. Calendar opens the four-day Tasks view at today without marking either task complete. A simultaneous reminder retains the Windows balloon. The in-app task notice remains available.

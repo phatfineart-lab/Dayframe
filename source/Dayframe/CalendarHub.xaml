@@ -1,0 +1,90 @@
+<UserControl x:Class="Dayframe.CalendarHub"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    FontFamily="Segoe UI" FontSize="12" Foreground="{StaticResource Cream}">
+  <UserControl.Resources>
+    <Style x:Key="Launch" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+      <Setter Property="Background" Value="#DFFFFFFF"/>
+      <Setter Property="Height" Value="62"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Surface" CornerRadius="15" BorderThickness="1" BorderBrush="White" Background="{TemplateBinding Background}" Padding="14,0">
+              <DockPanel VerticalAlignment="Center">
+                <Path DockPanel.Dock="Right" Width="13" Height="13" Data="M1,11 L11,1 M3,1 H11 V9" Stroke="#465889" StrokeThickness="1.6" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="White"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="{DynamicResource IrisSelection}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Detail" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="11.5"/><Setter Property="Foreground" Value="{StaticResource SoftCream}"/>
+    </Style>
+    <Style x:Key="Title" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style x:Key="Local" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+      <Setter Property="Height" Value="37"/><Setter Property="Padding" Value="4,1"/><Setter Property="FontSize" Value="12.5"/>
+    </Style>
+    <Style TargetType="ScrollBar" BasedOn="{StaticResource DarkScrollBar}"/>
+  </UserControl.Resources>
+  <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel MaxWidth="510" Margin="1,0,1,2">
+      <DockPanel Height="34">
+        <Button x:Name="Account" DockPanel.Dock="Right" Content="Sign in / switch ↗" Style="{StaticResource FlatButton}"
+                Background="#DCFFFFFF" Padding="10,0" Height="30" FontSize="12" Click="Account_Click"
+                AutomationProperties.Name="Sign in or switch Google account" ToolTip="Choose a Google account in your browser"/>
+        <TextBlock Text="Calendar" Style="{StaticResource WidgetHeading}" VerticalAlignment="Center" FontSize="23" Foreground="{StaticResource Cream}"/>
+      </DockPanel>
+      <Button x:Name="Events" Style="{StaticResource Launch}" Margin="0,10,0,0" Click="Events_Click"
+              ToolTip="Open Google Calendar in a new browser window" AutomationProperties.Name="Open Google Calendar">
+        <DockPanel>
+          <Grid Width="34" Height="34" Margin="0,0,12,0">
+            <Border Background="#296BDD" CornerRadius="6"/>
+            <Border Background="White" CornerRadius="1" Margin="5,8,5,5"/>
+            <Path Fill="#F8BB24" Data="M29,8 H34 V27 H29 Z"/>
+            <Path Fill="#239860" Data="M5,29 H28 L25,34 H5 Z"/>
+            <Path Fill="#E54B41" Data="M27,34 V27 H34 Z"/>
+            <TextBlock Text="31" Foreground="#235FCC" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,3,0,0"/>
+          </Grid>
+          <StackPanel><TextBlock Text="Google Calendar" Style="{StaticResource Title}"/><TextBlock Text="Events and schedules" Style="{StaticResource Detail}"/></StackPanel>
+        </DockPanel>
+      </Button>
+      <Button x:Name="Tasks" Style="{StaticResource Launch}" Margin="0,7,0,0" Click="Tasks_Click"
+              ToolTip="Open Google Tasks in a new browser window" AutomationProperties.Name="Open Google Tasks">
+        <DockPanel>
+          <Grid Width="34" Height="34" Margin="0,0,12,0">
+            <Ellipse Fill="#E3EEFF"/>
+            <Path Stroke="#2B73E7" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M20,3 A14,14 0 1 0 31,16"/>
+            <Path Stroke="#1856B9" StrokeThickness="3.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M10,16 L16,22 L30,6"/>
+          </Grid>
+          <StackPanel><TextBlock Text="Google Tasks" Style="{StaticResource Title}"/><TextBlock Text="Lists, due dates and subtasks" Style="{StaticResource Detail}"/></StackPanel>
+        </DockPanel>
+      </Button>
+      <DockPanel Margin="6,12,4,14">
+        <Path Width="14" Height="19" Margin="0,0,9,0" VerticalAlignment="Center" Stroke="{StaticResource SoftCream}" StrokeThickness="1.4" StrokeLineJoin="Round" Data="M4,1 H10 Q13,1 13,4 V15 Q13,18 10,18 H4 Q1,18 1,15 V4 Q1,1 4,1 M5,15 H9"/>
+        <TextBlock x:Name="Hint" TextWrapping="Wrap" Style="{StaticResource Detail}" AutomationProperties.LiveSetting="Polite"/>
+      </DockPanel>
+      <Border Style="{StaticResource IrisPanel}" Padding="12,10">
+        <StackPanel>
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Text="On this PC" Style="{StaticResource Detail}" VerticalAlignment="Center"/>
+            <TextBlock Text="Local" Style="{StaticResource Title}"/>
+          </DockPanel>
+          <UniformGrid Columns="2" Margin="0,8,0,7">
+            <Button x:Name="LocalDates" Content="Calendar" Style="{StaticResource Local}" Margin="0,0,3,0" Click="LocalDates_Click" ToolTip="Reminders and activity log" AutomationProperties.Name="Local calendar"/>
+            <Button x:Name="LocalTasks" Content="Tasks" Style="{StaticResource Local}" Margin="3,0,0,0" Click="LocalTasks_Click" ToolTip="Local tasks and four-day planner (Alt+7)" AutomationProperties.Name="Local tasks"/>
+          </UniformGrid>
+          <TextBlock Text="Local tasks, reminders and activity logs stay here." Style="{StaticResource Detail}" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
