@@ -252,11 +252,23 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
 
     private void Back_Click(object sender, RoutedEventArgs e) => Navigate(-4);
     private void Next_Click(object sender, RoutedEventArgs e) => Navigate(4);
+    internal bool GoogleMode { get; set; }
+    internal event Action<DateTime>? ViewChanged;
+    internal void SetCenter(DateTime day)
+    {
+        _showSeparate = false;
+        FirstDay = day.Date.AddDays(-1);
+        _followToday = day.Date == DateTime.Today;
+        Draw();
+    }
+
     private void Navigate(int days)
     {
         if (FirstDay.AddDays(days).Year is < 2 or > 9998) return;
         _showSeparate = false;
+        if (GoogleMode && FirstDay.AddDays(days + 1).Year is < 1900 or > 2200) return;
         FirstDay = FirstDay.AddDays(days);
+        ViewChanged?.Invoke(FirstDay.AddDays(1));
         _followToday = FirstDay == DateTime.Today.AddDays(-1);
         Draw();
     }
@@ -267,6 +279,7 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
         _showSeparate = false;
         FirstDay = DateTime.Today.AddDays(-1);
         _followToday = true;
+        ViewChanged?.Invoke(DateTime.Today);
         Draw();
         ScrollToNow();
     }
@@ -683,6 +696,11 @@ public partial class TaskCalendarView : System.Windows.Controls.UserControl
             ToolTip = $"{task.Title}\n{r.Label}\n" + (task.Priority != TaskPriority.None ? $"{task.PriorityLabel}\n" : "") +
                 (task.Complete ? "Done · Right-click to reopen.\n" : "Right-click to mark done.\n") +
                 (r.AllDay ? "Drag to another day or onto the time grid." : "Drag to move. Drag the top or bottom edge to resize.") };
+        if (GoogleMode)
+        {
+            button.ContextMenu = null;
+            button.ToolTip = $"{task.Title}\n{r.Label}\nClick for details. Drag to propose a change.";
+        }
         // A block being dragged is a proposal, not a saved event: outline it all round and lift it off
         // the surface so it never looks like the committed chips beside it.
         if (_blockDrag?.Task == task && _blockDrag.Preview != null)

@@ -75,7 +75,10 @@ public partial class MainWindow
             }
         };
         CalendarPage.LocalRequested += SelectPage;
-        if (IsTestHost) CalendarPage.Launch = _ => throw new InvalidOperationException("Browser disabled during UI checks.");
+        CalendarPage.Initialize(new GoogleCalendarClient(_store.Root,
+            IsTestHost ? new System.Net.Http.HttpClient(new DisabledCalendarNetwork()) : null,
+            IsTestHost ? _ => throw new InvalidOperationException() : null));
+        if (IsTestHost) CalendarPage.LaunchTasks = () => throw new InvalidOperationException();
         ReminderHost.Content = _reminderWorkspace;
         _reminderWorkspace.ActivityRequested += (day, entry, stats) => OpenActivity(day, entry, stats);
         ActivityPage.Initialize(_state, SaveQuiet);
@@ -180,6 +183,12 @@ public partial class MainWindow
             if (_state.Width != Width - 72 || _state.Height != Height) Save();
             else if (previous != page) SchedulePreferenceSave();
         }
+    }
+
+    private sealed class DisabledCalendarNetwork : System.Net.Http.HttpMessageHandler
+    {
+        protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, CancellationToken token)
+            => throw new InvalidOperationException("Live calendar disabled during UI checks.");
     }
 
     private void CalendarTab_Click(object sender, RoutedEventArgs e) => SelectPage("Calendar");

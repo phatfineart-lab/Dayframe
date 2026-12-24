@@ -1,6 +1,6 @@
 # Dayframe
 
-A small Windows widget for family photos, quotes, focus timers, reminders, tasks and music. Browse the gallery, drag slides into order and frame each photo independently. The local tools fit inside one widget. Google Calendar and Tasks open in your browser.
+A small Windows widget for family photos, quotes, focus timers, reminders, tasks and music. Browse the gallery, drag slides into order and frame each photo independently. The local tools fit inside one widget. Google Calendar appears in the widget.
 
 ## Development snapshot
 
@@ -31,9 +31,13 @@ dotnet run --project source/DayframeSmoke -c Release --no-launch-profile -- --ti
 
 ## Google Calendar and local planning
 
-Open **Calendar** (Alt+4) and choose **Google Calendar** or **Google Tasks**. Dayframe requests a separate window in the default Chrome, Edge, Brave or Firefox installation. Other browsers use the Windows HTTPS handler and may open a tab. Select **Sign in / switch** to open the Google account chooser. If you use multiple accounts, check the profile in each Google window. The Tasks link opens the first account by default.
+Open **Calendar** (Alt+4). The month and four-day views run inside the widget. **Google Tasks** remains a separate web link in Calendar connection settings.
 
-Use the same Google account on your phone. Google manages sign-in, notifications and synchronization for items created in its services. Dayframe sends fixed links only and never reads your account or uploads local entries. No Google Cloud project or API credentials are needed.
+1. In a dedicated Google Cloud project with no billing account, enable only the Google Calendar API, using its Standard tier. Configure Google Auth Platform for personal testing, add your account as a test user and create a Desktop app OAuth client. Download its JSON outside this repository. Never share the file or upload it to an issue.
+2. Select **Connect → Choose desktop client JSON**. Sign in with Google in your default browser and return to the widget. External OAuth apps in Testing may require sign-in again after seven days. See [Google OAuth](https://developers.google.com/identity/protocols/oauth2#expiration) and [Calendar permissions](https://developers.google.com/workspace/calendar/api/auth).
+3. Choose a date to see its events. Select **+ Event** or click an event to edit. In **4 days**, select a time range or drag a block or either edge, then review and save. The end date displayed for an all-day event is inclusive. Times use this PC's time zone. Recurring edits apply to one instance. Guest, locked and special events are view only.
+4. This version requests calendar.events.owned and uses the primary calendar only. The widget refreshes while visible every five minutes or on demand. A stale edit is refused if the remote version changed. Google handles phone sync for the same account. No local tasks are uploaded.
+5. Credentials are protected for the current Windows user, outside the repo and exported backups. The downloaded JSON is a separate file. **Account → Forget connection on this PC** clears the widget connection. To revoke access on Google, remove the app from [Google Account connections](https://myaccount.google.com/connections).
 
 Under **Calendar → Local**, choose **Calendar** for reminder dates, activity logs and monthly stats or **Tasks** for the list, archive and four-day planner. Use the back button or Alt+4 to return. Today, Quick Add and the task transition banner use local records. Local items stay on the PC.
 

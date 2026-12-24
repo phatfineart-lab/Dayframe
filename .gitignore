@@ -20,3 +20,12 @@ Lyrics/
 library*.json
 cockpit*
 *.local.*
+
+# Never commit local calendar connections or exported credentials.
+client_secret*.json
+credentials*.json
+*oauth*.json
+token*.json
+*service-account*.json
+google-calendar.dat*
+*.ics

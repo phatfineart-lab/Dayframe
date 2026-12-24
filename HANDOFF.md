@@ -1,5 +1,13 @@
 # Dayframe · Remote developer handoff
 
+## Inline Google Calendar
+
+**2026-12-24 23:43 +07:00** · Calendar now renders the primary Google calendar inside the widget. The shared four-day grid can propose moves and resizes for review before saving. The month agenda, editor and delete confirmation use conditional writes. Guest and special events stay read only. The Local calendar and tasks remain separate. See README for desktop OAuth setup and the separate Google Tasks link.
+
+Using the existing WPF planner, Windows DPAPI and .NET HTTP client avoids adding the Google .NET client packages for four REST operations. Desktop OAuth uses the system browser, PKCE, random state and a loopback listener. Keep credentials outside the checkout and never put account data in test fixtures.
+
+Release built with no warnings. Isolated default, --calendar, --window, --visual, --gallery and --timer-alarm passed. Art Director approved five 420 × 440 captures. The calendar suite uses mock HTTP and a real loopback callback. Live account consent, phone sync and physical drag remain separate checks.
+
 ## Google Calendar and Tasks
 
 **2026-12-24 22:22 +07:00** · Open Calendar (Alt+4) for Google Calendar, Google Tasks or account selection. Only explicit clicks launch the browser. Browser sessions avoid the OAuth client setup and token storage of a direct Google API integration. No new packages. The Tasks link uses Google account slot 0. Check the active account if several are signed in.

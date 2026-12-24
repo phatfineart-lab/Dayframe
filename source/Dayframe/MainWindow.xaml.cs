@@ -1078,6 +1078,7 @@ public partial class MainWindow : Window
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.Escape && _currentTab == "Calendar" && CalendarPage.Back()) { e.Handled = true; return; }
         if (e.Key == Key.Escape && _currentTab is "Tasks" or "LocalCalendar")
         { SelectPage("Calendar"); e.Handled = true; return; }
         if (e.Key == Key.Escape && _currentTab == "Settings" && SettingsDetails.IsVisible)
@@ -1146,6 +1147,7 @@ public partial class MainWindow : Window
                 "Dayframe", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             { e.Cancel = true; return; }
         }
+        CalendarPage.Stop();
         _timerAlarm.Dispose();
         DisposeTodayAndQuickAdd();
         _photoVersion++;
